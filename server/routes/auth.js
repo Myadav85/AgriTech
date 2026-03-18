@@ -1,0 +1,106 @@
+const express = require('express');
+const router = express.Router();
+const User = require('../models/User');
+const { generateAccessToken, generateRefreshToken, verifyRefreshToken } = require('../utils/jwt');
+const { generateOTP, storeOTP, verifyOTPFromStore, sendOTPviaSMS } = require('../utils/sms');
+const { authenticate } = require('../middleware/auth');
+
+// @POST /api/auth/register
+router.post('/register', async (req, res, next) => {
+  try {
+    const { name, mobile, email, password, role, location, language } = req.body;
+    if ((!mobile && !email) || !name || !role) {
+      return res.status(400).json({ success: false, message: 'Name, role, and mobile or email are required' });
+    }
+    const existing = await User.findOne({ $or: [{ mobile }, { email }].filter(Boolean) });
+    if (existing) return res.status(400).json({ success: false, message: 'User already exists with this mobile/email' });
+
+    const user = await User.create({ name, mobile, email, password, role, location, language });
+    const accessToken = generateAccessToken({ id: user._id, role: user.role });
+    const refreshToken = generateRefreshToken({ id: user._id, role: user.role });
+    user.refreshToken = refreshToken;
+    await user.save();
+    res.status(201).json({ success: true, message: 'Registration successful', data: { user, accessToken, refreshToken } });
+  } catch (error) { next(error); }
+});
+
+// @POST /api/auth/send-otp
+router.post('/send-otp', async (req, res, next) => {
+  try {
+    const { mobile } = req.body;
+    if (!mobile) return res.status(400).json({ success: false, message: 'Mobile number is required' });
+    const otp = generateOTP();
+    storeOTP(mobile, otp);
+    await sendOTPviaSMS(mobile, otp);
+    res.json({ success: true, message: 'OTP sent successfully', data: { mobile } });
+  } catch (error) { next(error); }
+});
+
+// @POST /api/auth/verify-otp
+router.post('/verify-otp', async (req, res, next) => {
+  try {
+    const { mobile, otp } = req.body;
+    if (!mobile || !otp) return res.status(400).json({ success: false, message: 'Mobile and OTP are required' });
+    const result = verifyOTPFromStore(mobile, otp);
+    if (!result.valid) return res.status(400).json({ success: false, message: result.message });
+
+    let user = await User.findOne({ mobile });
+    if (user) {
+      user.isVerified = true;
+      await user.save();
+      const accessToken = generateAccessToken({ id: user._id, role: user.role });
+      const refreshToken = generateRefreshToken({ id: user._id, role: user.role });
+      user.refreshToken = refreshToken;
+      await user.save();
+      return res.json({ success: true, message: 'OTP verified', data: { user, accessToken, refreshToken } });
+    }
+    res.json({ success: true, message: 'OTP verified. Proceed to registration.' });
+  } catch (error) { next(error); }
+});
+
+// @POST /api/auth/login
+router.post('/login', async (req, res, next) => {
+  try {
+    const { mobile, email, password } = req.body;
+    const query = mobile ? { mobile } : { email };
+    const user = await User.findOne(query).select('+password');
+    if (!user || !user.password) return res.status(401).json({ success: false, message: 'Invalid credentials' });
+    if (user.isBlocked) return res.status(403).json({ success: false, message: 'Account blocked' });
+    const isMatch = await user.comparePassword(password);
+    if (!isMatch) return res.status(401).json({ success: false, message: 'Invalid credentials' });
+    const accessToken = generateAccessToken({ id: user._id, role: user.role });
+    const refreshToken = generateRefreshToken({ id: user._id, role: user.role });
+    user.refreshToken = refreshToken;
+    await user.save();
+    res.json({ success: true, message: 'Login successful', data: { user, accessToken, refreshToken } });
+  } catch (error) { next(error); }
+});
+
+// @POST /api/auth/refresh-token
+router.post('/refresh-token', async (req, res, next) => {
+  try {
+    const { refreshToken } = req.body;
+    if (!refreshToken) return res.status(400).json({ success: false, message: 'Refresh token required' });
+    const decoded = verifyRefreshToken(refreshToken);
+    const user = await User.findById(decoded.id);
+    if (!user || user.refreshToken !== refreshToken) return res.status(401).json({ success: false, message: 'Invalid refresh token' });
+    const newAccessToken = generateAccessToken({ id: user._id, role: user.role });
+    res.json({ success: true, data: { accessToken: newAccessToken } });
+  } catch (error) { next(error); }
+});
+
+// @GET /api/auth/me
+router.get('/me', authenticate, async (req, res) => {
+  res.json({ success: true, data: { user: req.user } });
+});
+
+// @POST /api/auth/logout
+router.post('/logout', authenticate, async (req, res, next) => {
+  try {
+    req.user.refreshToken = '';
+    await req.user.save();
+    res.json({ success: true, message: 'Logged out successfully' });
+  } catch (error) { next(error); }
+});
+
+module.exports = router;

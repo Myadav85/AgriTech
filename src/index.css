@@ -1,0 +1,164 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ── Global CSS Variables ─────────────────────────────────── */
+:root {
+  --color-primary: #22c55e;
+  --color-primary-dark: #15803d;
+  --color-gold: #d4a017;
+  --color-soil: #8b5e3c;
+  --color-bg: #f8fafc;
+  --color-surface: #ffffff;
+  --color-border: #e5e7eb;
+  --color-text: #1a2332;
+  --color-muted: #64748b;
+  --shadow-card: 0 4px 24px rgba(0,0,0,0.07);
+  --radius: 12px;
+}
+
+.dark {
+  --color-bg: #0f172a;
+  --color-surface: #1e293b;
+  --color-border: #334155;
+  --color-text: #f1f5f9;
+  --color-muted: #94a3b8;
+  --shadow-card: 0 4px 24px rgba(0,0,0,0.3);
+}
+
+/* ── Base Styles ───────────────────────────────────────────── */
+* { box-sizing: border-box; }
+
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  transition: background-color 0.3s, color 0.3s;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: 'Outfit', 'Inter', sans-serif;
+  font-weight: 700;
+}
+
+/* ── Scrollbar ─────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--color-primary); border-radius: 3px; }
+
+/* ── Component Classes ─────────────────────────────────────── */
+@layer components {
+  .btn-primary {
+    @apply bg-primary-600 hover:bg-primary-700 text-white font-semibold py-2.5 px-6 rounded-xl transition-all duration-200 shadow-sm hover:shadow-glow-green active:scale-95 flex items-center gap-2;
+  }
+
+  .btn-secondary {
+    @apply bg-earth-500 hover:bg-earth-600 text-white font-semibold py-2.5 px-6 rounded-xl transition-all duration-200 active:scale-95 flex items-center gap-2;
+  }
+
+  .btn-outline {
+    @apply border-2 border-primary-500 text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-900/20 font-semibold py-2.5 px-6 rounded-xl transition-all duration-200 active:scale-95 flex items-center gap-2;
+  }
+
+  .btn-ghost {
+    @apply text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 font-medium py-2 px-4 rounded-lg transition-all duration-200 flex items-center gap-2;
+  }
+
+  .card {
+    @apply bg-white dark:bg-slate-800 rounded-2xl shadow-card border border-gray-100 dark:border-slate-700 p-6;
+  }
+
+  .card-hover {
+    @apply card hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer;
+  }
+
+  .input-field {
+    @apply w-full border border-gray-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-gray-900 dark:text-white rounded-xl px-4 py-3 text-sm transition-all duration-200 outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent placeholder:text-gray-400;
+  }
+
+  .label {
+    @apply block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2;
+  }
+
+  .badge {
+    @apply inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold;
+  }
+
+  .badge-green { @apply badge bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400; }
+  .badge-yellow { @apply badge bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400; }
+  .badge-red { @apply badge bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400; }
+  .badge-blue { @apply badge bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400; }
+  .badge-gray { @apply badge bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400; }
+
+  .sidebar-item {
+    @apply flex items-center gap-3 px-4 py-3 rounded-xl text-gray-600 dark:text-gray-300 hover:bg-primary-50 dark:hover:bg-primary-900/20 hover:text-primary-700 dark:hover:text-primary-400 transition-all duration-200 font-medium;
+  }
+
+  .sidebar-item-active {
+    @apply sidebar-item bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-400 font-semibold;
+  }
+
+  .stat-card {
+    @apply card flex items-center gap-4;
+  }
+
+  .page-title {
+    @apply text-2xl md:text-3xl font-heading font-bold text-gray-900 dark:text-white;
+  }
+
+  .section-title {
+    @apply text-xl font-heading font-semibold text-gray-800 dark:text-gray-200;
+  }
+
+  .glass {
+    @apply backdrop-blur-md bg-white/80 dark:bg-slate-900/80 border border-white/20 dark:border-slate-700/50;
+  }
+
+  .gradient-green {
+    background: linear-gradient(135deg, #22c55e 0%, #15803d 100%);
+  }
+
+  .gradient-gold {
+    background: linear-gradient(135deg, #f59e0b 0%, #d4a017 100%);
+  }
+}
+
+/* ── Ticker Animation ─────────────────────────────────────── */
+.ticker-wrap { overflow: hidden; white-space: nowrap; }
+.ticker-content { display: inline-block; animation: ticker 40s linear infinite; }
+.ticker-content:hover { animation-play-state: paused; }
+
+@keyframes ticker {
+  0% { transform: translateX(100vw); }
+  100% { transform: translateX(-100%); }
+}
+
+/* ── Page Transition ──────────────────────────────────────── */
+.page-enter { animation: fadeIn 0.3s ease-out; }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ── OTP Input ────────────────────────────────────────────── */
+.otp-input {
+  @apply w-12 h-12 text-center text-xl font-bold border-2 border-gray-200 dark:border-slate-600 rounded-xl focus:border-primary-500 focus:ring-2 focus:ring-primary-200 dark:bg-slate-700 dark:text-white outline-none transition-all;
+}
+
+/* ── Image Upload Zone ───────────────────────────────────── */
+.upload-zone {
+  @apply border-2 border-dashed border-gray-300 dark:border-slate-600 rounded-2xl p-8 text-center hover:border-primary-400 hover:bg-primary-50/50 dark:hover:bg-primary-900/10 transition-all duration-200 cursor-pointer;
+}
+
+/* ── Table ───────────────────────────────────────────────── */
+.table-wrapper { @apply overflow-x-auto rounded-2xl border border-gray-100 dark:border-slate-700; }
+.table-header { @apply bg-gray-50 dark:bg-slate-700/50 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider; }
+.table-row { @apply hover:bg-gray-50 dark:hover:bg-slate-700/30 transition-colors duration-150 border-b border-gray-100 dark:border-slate-700; }
+
+/* ── Responsive ──────────────────────────────────────────── */
+@media (max-width: 640px) {
+  .card { @apply p-4; }
+  .btn-primary, .btn-secondary, .btn-outline { @apply py-3 text-sm; }
+}

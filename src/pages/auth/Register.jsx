@@ -1,0 +1,162 @@
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import api from '../../services/api'
+import toast from 'react-hot-toast'
+import { FiUser, FiPhone, FiMail, FiLock, FiEye, FiEyeOff, FiChevronRight, FiChevronLeft } from 'react-icons/fi'
+import { GiWheat } from 'react-icons/gi'
+
+const ROLES = [
+  { value: 'farmer', label: '🌾 Farmer', desc: 'Sell crops, detect diseases, consult experts', color: 'border-primary-500 bg-primary-50 dark:bg-primary-900/20' },
+  { value: 'buyer', label: '🛒 Buyer', desc: 'Browse & purchase directly from farmers', color: 'border-blue-400 bg-blue-50 dark:bg-blue-900/20' },
+  { value: 'expert', label: '👨‍🔬 Expert', desc: 'Provide agricultural consultation', color: 'border-yellow-400 bg-yellow-50 dark:bg-yellow-900/20' }
+]
+
+const STATES = ['Andhra Pradesh', 'Bihar', 'Gujarat', 'Haryana', 'Karnataka', 'Madhya Pradesh', 'Maharashtra', 'Punjab', 'Rajasthan', 'Tamil Nadu', 'Telangana', 'Uttar Pradesh', 'West Bengal']
+
+const LANGUAGES = [
+  { code: 'en', name: 'English' }, { code: 'hi', name: 'हिंदी' }, { code: 'mr', name: 'मराठी' },
+  { code: 'gu', name: 'ગુજરાતી' }, { code: 'pa', name: 'ਪੰਜਾਬੀ' }, { code: 'ta', name: 'தமிழ்' },
+  { code: 'te', name: 'తెలుగు' }, { code: 'kn', name: 'ಕನ್ನಡ' }, { code: 'bn', name: 'বাংলা' }
+]
+
+const Register = () => {
+  const [step, setStep] = useState(1)
+  const [form, setForm] = useState({ name: '', mobile: '', email: '', password: '', role: '', language: 'en', location: { state: '', district: '', village: '' } })
+  const [showPass, setShowPass] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const navigate = useNavigate()
+
+  const update = (field, value) => setForm(prev => ({ ...prev, [field]: value }))
+  const updateLocation = (field, value) => setForm(prev => ({ ...prev, location: { ...prev.location, [field]: value } }))
+
+  const handleSubmit = async () => {
+    setLoading(true)
+    try {
+      await api.post('/auth/register', form)
+      await api.post('/auth/send-otp', { mobile: form.mobile })
+      toast.success('Registration successful! Verify your mobile.')
+      navigate('/verify-otp', { state: { mobile: form.mobile, action: 'register' } })
+    } catch (err) { toast.error(err.response?.data?.message || 'Registration failed') }
+    finally { setLoading(false) }
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50 dark:bg-slate-900 flex items-center justify-center p-4">
+      <div className="w-full max-w-lg animate-fade-in">
+        {/* Header */}
+        <div className="text-center mb-8">
+          <div className="inline-flex items-center justify-center w-14 h-14 bg-primary-100 dark:bg-primary-900/30 rounded-2xl mb-4">
+            <GiWheat className="text-3xl text-primary-600" />
+          </div>
+          <h1 className="text-3xl font-heading font-bold text-gray-900 dark:text-white">Join AgriTech</h1>
+          <p className="text-gray-500 dark:text-gray-400 mt-1">Create your account in 3 easy steps</p>
+        </div>
+
+        {/* Progress Steps */}
+        <div className="flex items-center justify-center gap-2 mb-8">
+          {[1, 2, 3].map(s => (
+            <div key={s} className="flex items-center gap-2">
+              <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-all ${s < step ? 'bg-primary-600 text-white' : s === step ? 'bg-primary-500 text-white ring-4 ring-primary-200 dark:ring-primary-900' : 'bg-gray-200 dark:bg-slate-700 text-gray-400'}`}>
+                {s < step ? '✓' : s}
+              </div>
+              {s < 3 && <div className={`w-12 h-1 rounded ${s < step ? 'bg-primary-500' : 'bg-gray-200 dark:bg-slate-700'}`} />}
+            </div>
+          ))}
+        </div>
+
+        <div className="card">
+          {/* Step 1 - Role Selection */}
+          {step === 1 && (
+            <div className="space-y-4">
+              <h2 className="section-title">Select Your Role</h2>
+              <div className="space-y-3">
+                {ROLES.map(role => (
+                  <button key={role.value} onClick={() => update('role', role.value)}
+                    className={`w-full p-4 rounded-xl border-2 text-left transition-all ${form.role === role.value ? role.color + ' border-opacity-100' : 'border-gray-200 dark:border-slate-600 hover:border-gray-300'}`}>
+                    <p className="font-semibold text-gray-800 dark:text-white">{role.label}</p>
+                    <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{role.desc}</p>
+                  </button>
+                ))}
+              </div>
+              <button onClick={() => form.role && setStep(2)} disabled={!form.role}
+                className="btn-primary w-full justify-center mt-4">Next <FiChevronRight /></button>
+            </div>
+          )}
+
+          {/* Step 2 - Personal Info */}
+          {step === 2 && (
+            <div className="space-y-4">
+              <h2 className="section-title">Personal Information</h2>
+              <div>
+                <label className="label">Full Name *</label>
+                <div className="relative"><FiUser className="absolute left-3 top-3.5 text-gray-400" />
+                  <input value={form.name} onChange={e => update('name', e.target.value)} placeholder="Your full name" className="input-field pl-10" /></div>
+              </div>
+              <div>
+                <label className="label">Mobile Number *</label>
+                <div className="relative"><FiPhone className="absolute left-3 top-3.5 text-gray-400" />
+                  <input value={form.mobile} onChange={e => update('mobile', e.target.value)} placeholder="10-digit mobile" className="input-field pl-10" maxLength={10} /></div>
+              </div>
+              <div>
+                <label className="label">Email (Optional)</label>
+                <div className="relative"><FiMail className="absolute left-3 top-3.5 text-gray-400" />
+                  <input value={form.email} onChange={e => update('email', e.target.value)} type="email" placeholder="email@example.com" className="input-field pl-10" /></div>
+              </div>
+              <div>
+                <label className="label">Password *</label>
+                <div className="relative"><FiLock className="absolute left-3 top-3.5 text-gray-400" />
+                  <input value={form.password} onChange={e => update('password', e.target.value)} type={showPass ? 'text' : 'password'} placeholder="Min 6 characters" className="input-field pl-10 pr-10" />
+                  <button type="button" onClick={() => setShowPass(!showPass)} className="absolute right-3 top-3.5 text-gray-400"><FiEye /></button></div>
+              </div>
+              <div className="flex gap-3">
+                <button onClick={() => setStep(1)} className="btn-ghost flex-1 justify-center"><FiChevronLeft /> Back</button>
+                <button onClick={() => form.name && form.mobile && form.password && setStep(3)} className="btn-primary flex-1 justify-center">Next <FiChevronRight /></button>
+              </div>
+            </div>
+          )}
+
+          {/* Step 3 - Location & Language */}
+          {step === 3 && (
+            <div className="space-y-4">
+              <h2 className="section-title">Location & Language</h2>
+              <div>
+                <label className="label">State</label>
+                <select value={form.location.state} onChange={e => updateLocation('state', e.target.value)} className="input-field">
+                  <option value="">Select State</option>
+                  {STATES.map(s => <option key={s} value={s}>{s}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="label">District</label>
+                <input value={form.location.district} onChange={e => updateLocation('district', e.target.value)} placeholder="Your district" className="input-field" />
+              </div>
+              <div>
+                <label className="label">Village (Optional)</label>
+                <input value={form.location.village} onChange={e => updateLocation('village', e.target.value)} placeholder="Village name" className="input-field" />
+              </div>
+              <div>
+                <label className="label">Preferred Language</label>
+                <select value={form.language} onChange={e => update('language', e.target.value)} className="input-field">
+                  {LANGUAGES.map(l => <option key={l.code} value={l.code}>{l.name}</option>)}
+                </select>
+              </div>
+              <div className="flex gap-3">
+                <button onClick={() => setStep(2)} className="btn-ghost flex-1 justify-center"><FiChevronLeft /> Back</button>
+                <button onClick={handleSubmit} disabled={loading} className="btn-primary flex-1 justify-center">
+                  {loading ? 'Creating...' : 'Create Account 🎉'}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <p className="text-center text-sm text-gray-500 dark:text-gray-400 mt-6">
+          Already have an account?{' '}
+          <Link to="/login" className="text-primary-600 dark:text-primary-400 font-semibold hover:underline">Sign in</Link>
+        </p>
+      </div>
+    </div>
+  )
+}
+
+export default Register

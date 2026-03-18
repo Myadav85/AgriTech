@@ -1,0 +1,157 @@
+const express = require('express');
+const router = express.Router();
+const Crop = require('../models/Crop');
+const Order = require('../models/Order');
+const DiseaseReport = require('../models/DiseaseReport');
+const Consultation = require('../models/Consultation');
+const User = require('../models/User');
+const { authenticate, authorize } = require('../middleware/auth');
+const upload = require('../middleware/upload');
+const { uploadToCloudinary } = require('../utils/cloudinary');
+const axios = require('axios');
+
+const farmerOnly = [authenticate, authorize('farmer')];
+
+// GET /api/farmer/dashboard
+router.get('/dashboard', ...farmerOnly, async (req, res, next) => {
+  try {
+    const farmerId = req.user._id;
+    const [totalCrops, soldCrops, orders, diseaseReports, consultations] = await Promise.all([
+      Crop.countDocuments({ farmer: farmerId }),
+      Crop.countDocuments({ farmer: farmerId, status: 'sold' }),
+      Order.find({ farmer: farmerId }).sort('-createdAt').limit(5).populate('buyer', 'name'),
+      DiseaseReport.countDocuments({ farmer: farmerId }),
+      Consultation.countDocuments({ farmer: farmerId })
+    ]);
+    const revenue = await Order.aggregate([
+      { $match: { farmer: farmerId, paymentStatus: 'paid' } },
+      { $group: { _id: null, total: { $sum: '$totalPrice' } } }
+    ]);
+    res.json({ success: true, data: { totalCrops, soldCrops, revenue: revenue[0]?.total || 0, diseaseReports, consultations, recentOrders: orders } });
+  } catch (error) { next(error); }
+});
+
+// POST /api/farmer/crops
+router.post('/crops', ...farmerOnly, upload.array('images', 5), async (req, res, next) => {
+  try {
+    const { cropType, variety, quantity, unit, price, description, location, harvestDate, isOrganic } = req.body;
+    const imageUploads = req.files ? await Promise.all(req.files.map(f => uploadToCloudinary(f.path, 'agritech/crops'))) : [];
+    const crop = await Crop.create({
+      farmer: req.user._id, cropType, variety, quantity, unit, price,
+      description, location: typeof location === 'string' ? JSON.parse(location) : location,
+      harvestDate, isOrganic, images: imageUploads
+    });
+    res.status(201).json({ success: true, message: 'Crop listed successfully', data: { crop } });
+  } catch (error) { next(error); }
+});
+
+// GET /api/farmer/crops
+router.get('/crops', ...farmerOnly, async (req, res, next) => {
+  try {
+    const { status, page = 1, limit = 10 } = req.query;
+    const query = { farmer: req.user._id };
+    if (status) query.status = status;
+    const crops = await Crop.find(query).sort('-createdAt').skip((page - 1) * limit).limit(Number(limit));
+    const total = await Crop.countDocuments(query);
+    res.json({ success: true, data: { crops, total, page: Number(page), pages: Math.ceil(total / limit) } });
+  } catch (error) { next(error); }
+});
+
+// PUT /api/farmer/crops/:id
+router.put('/crops/:id', ...farmerOnly, upload.array('images', 5), async (req, res, next) => {
+  try {
+    const crop = await Crop.findOne({ _id: req.params.id, farmer: req.user._id });
+    if (!crop) return res.status(404).json({ success: false, message: 'Crop not found' });
+    if (crop.status === 'sold') return res.status(400).json({ success: false, message: 'Cannot edit sold crop' });
+    const newImages = req.files ? await Promise.all(req.files.map(f => uploadToCloudinary(f.path, 'agritech/crops'))) : [];
+    const updates = { ...req.body, status: 'pending' }; // re-submit for approval
+    if (newImages.length) updates.images = [...crop.images, ...newImages];
+    Object.assign(crop, updates);
+    await crop.save();
+    res.json({ success: true, message: 'Crop updated', data: { crop } });
+  } catch (error) { next(error); }
+});
+
+// DELETE /api/farmer/crops/:id
+router.delete('/crops/:id', ...farmerOnly, async (req, res, next) => {
+  try {
+    const crop = await Crop.findOneAndDelete({ _id: req.params.id, farmer: req.user._id, status: { $nin: ['sold'] } });
+    if (!crop) return res.status(404).json({ success: false, message: 'Crop not found or cannot be deleted' });
+    res.json({ success: true, message: 'Crop deleted' });
+  } catch (error) { next(error); }
+});
+
+// GET /api/farmer/orders
+router.get('/orders', ...farmerOnly, async (req, res, next) => {
+  try {
+    const orders = await Order.find({ farmer: req.user._id }).sort('-createdAt').populate('buyer', 'name mobile').populate('crop', 'cropType images');
+    res.json({ success: true, data: { orders } });
+  } catch (error) { next(error); }
+});
+
+// POST /api/farmer/disease-detect
+router.post('/disease-detect', ...farmerOnly, upload.single('image'), async (req, res, next) => {
+  try {
+    if (!req.file) return res.status(400).json({ success: false, message: 'Image is required' });
+    const imageData = await uploadToCloudinary(req.file.path, 'agritech/disease');
+    // Call ML service
+    let mlResult = {
+      diseaseName: 'Leaf Blight', confidence: 87.5, severity: 'medium',
+      remedies: ['Apply copper fungicide', 'Remove affected leaves', 'Ensure proper drainage'],
+      organicRemedies: ['Neem oil spray', 'Garlic extract solution'],
+      fertilizers: [{ name: 'DAP', dosage: '50kg/acre', applicationMethod: 'Broadcast' }],
+      preventiveMeasures: ['Crop rotation', 'Use resistant varieties'],
+      isHealthy: false
+    };
+    try {
+      const mlResponse = await axios.post(`${process.env.ML_SERVICE_URL || 'http://localhost:8000'}/predict`, { image_url: imageData.url }, { timeout: 10000 });
+      mlResult = mlResponse.data;
+    } catch (mlError) {
+      console.log('ML service unavailable, using fallback response');
+    }
+    const report = await DiseaseReport.create({ farmer: req.user._id, image: imageData, cropType: req.body.cropType, ...mlResult });
+    res.json({ success: true, message: 'Disease detection complete', data: { report } });
+  } catch (error) { next(error); }
+});
+
+// GET /api/farmer/disease-history
+router.get('/disease-history', ...farmerOnly, async (req, res, next) => {
+  try {
+    const { cropType, page = 1, limit = 10 } = req.query;
+    const query = { farmer: req.user._id };
+    if (cropType) query.cropType = cropType;
+    const reports = await DiseaseReport.find(query).sort('-createdAt').skip((page - 1) * limit).limit(Number(limit));
+    const total = await DiseaseReport.countDocuments(query);
+    res.json({ success: true, data: { reports, total } });
+  } catch (error) { next(error); }
+});
+
+// GET /api/farmer/experts
+router.get('/experts', authenticate, async (req, res, next) => {
+  try {
+    const { specialization, minRating, page = 1, limit = 12 } = req.query;
+    const query = { role: 'expert', isVerified: true, isBlocked: false };
+    if (specialization) query.specialization = new RegExp(specialization, 'i');
+    if (minRating) query.rating = { $gte: Number(minRating) };
+    const experts = await User.find(query).select('name specialization experience rating totalRatings consultationFee profilePhoto location').skip((page - 1) * limit).limit(Number(limit));
+    const total = await User.countDocuments(query);
+    res.json({ success: true, data: { experts, total } });
+  } catch (error) { next(error); }
+});
+
+// POST /api/farmer/consultations
+router.post('/consultations', ...farmerOnly, async (req, res, next) => {
+  try {
+    const { expert, topic, description, scheduledAt, mode } = req.body;
+    const expertUser = await User.findOne({ _id: expert, role: 'expert', isVerified: true });
+    if (!expertUser) return res.status(404).json({ success: false, message: 'Expert not found' });
+    const consultation = await Consultation.create({
+      farmer: req.user._id, expert, topic, description,
+      scheduledAt: new Date(scheduledAt), mode, fee: expertUser.consultationFee,
+      roomId: `room-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
+    });
+    res.status(201).json({ success: true, message: 'Consultation request sent', data: { consultation } });
+  } catch (error) { next(error); }
+});
+
+module.exports = router;

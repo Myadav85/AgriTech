@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+server/node_modules/
+ml-service/__pycache__/
+ml-service/*.pyc
+ml-service/venv/
+ml-service/.env
+
+# Environment files - NEVER commit these
+.env
+server/.env
+*.env.local
+
+# Build output
+dist/
+build/
+
+# Logs
+*.log
+npm-debug.log*
+server/logs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+
+# Temp uploads
+uploads/
+tmp/

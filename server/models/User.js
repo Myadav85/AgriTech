@@ -1,0 +1,60 @@
+const mongoose = require('mongoose');
+const bcrypt = require('bcryptjs');
+
+const userSchema = new mongoose.Schema({
+  name: { type: String, required: true, trim: true },
+  mobile: { type: String, unique: true, sparse: true, trim: true },
+  email: { type: String, unique: true, sparse: true, lowercase: true, trim: true },
+  password: { type: String, minlength: 6 },
+  role: { type: String, enum: ['farmer', 'buyer', 'expert', 'admin'], required: true },
+  profilePhoto: { type: String, default: '' },
+  language: { type: String, enum: ['en', 'hi', 'mr', 'gu', 'pa', 'ta', 'te', 'kn', 'bn', 'or'], default: 'en' },
+  location: {
+    state: { type: String, default: '' },
+    district: { type: String, default: '' },
+    village: { type: String, default: '' },
+    pincode: { type: String, default: '' },
+    coordinates: {
+      lat: { type: Number },
+      lng: { type: Number }
+    }
+  },
+  bankDetails: {
+    accountNumber: { type: String, default: '' },
+    ifscCode: { type: String, default: '' },
+    bankName: { type: String, default: '' },
+    accountHolderName: { type: String, default: '' }
+  },
+  // Expert-specific fields
+  specialization: { type: String, default: '' },
+  experience: { type: Number, default: 0 },
+  consultationFee: { type: Number, default: 0 },
+  rating: { type: Number, default: 0, min: 0, max: 5 },
+  totalRatings: { type: Number, default: 0 },
+  // Status fields
+  isVerified: { type: Boolean, default: false },
+  isBlocked: { type: Boolean, default: false },
+  isActive: { type: Boolean, default: true },
+  refreshToken: { type: String, default: '' }
+}, { timestamps: true });
+
+// Hash password before save
+userSchema.pre('save', async function (next) {
+  if (!this.isModified('password') || !this.password) return next();
+  this.password = await bcrypt.hash(this.password, 12);
+  next();
+});
+
+userSchema.methods.comparePassword = async function (candidatePassword) {
+  return bcrypt.compare(candidatePassword, this.password);
+};
+
+// Remove sensitive fields from JSON output
+userSchema.methods.toJSON = function () {
+  const obj = this.toObject();
+  delete obj.password;
+  delete obj.refreshToken;
+  return obj;
+};
+
+module.exports = mongoose.model('User', userSchema);
