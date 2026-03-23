@@ -57,6 +57,15 @@ router.get('/crops', ...farmerOnly, async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
+// GET /api/farmer/crops/:id
+router.get('/crops/:id', ...farmerOnly, async (req, res, next) => {
+  try {
+    const crop = await Crop.findOne({ _id: req.params.id, farmer: req.user._id });
+    if (!crop) return res.status(404).json({ success: false, message: 'Crop not found' });
+    res.json({ success: true, data: { crop } });
+  } catch (error) { next(error); }
+});
+
 // PUT /api/farmer/crops/:id
 router.put('/crops/:id', ...farmerOnly, upload.array('images', 5), async (req, res, next) => {
   try {
@@ -64,7 +73,9 @@ router.put('/crops/:id', ...farmerOnly, upload.array('images', 5), async (req, r
     if (!crop) return res.status(404).json({ success: false, message: 'Crop not found' });
     if (crop.status === 'sold') return res.status(400).json({ success: false, message: 'Cannot edit sold crop' });
     const newImages = req.files ? await Promise.all(req.files.map(f => uploadToCloudinary(f.path, 'agritech/crops'))) : [];
-    const updates = { ...req.body, status: 'pending' }; // re-submit for approval
+    const { location, ...rest } = req.body;
+    const updates = { ...rest, status: 'pending' };
+    if (location) updates.location = typeof location === 'string' ? JSON.parse(location) : location;
     if (newImages.length) updates.images = [...crop.images, ...newImages];
     Object.assign(crop, updates);
     await crop.save();
