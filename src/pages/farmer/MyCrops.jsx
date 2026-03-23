@@ -4,7 +4,7 @@ import api from '../../services/api'
 import Navbar from '../../components/Navbar'
 import Sidebar from '../../components/Sidebar'
 import toast from 'react-hot-toast'
-import { FiEdit2, FiTrash2, FiEye, FiFilter } from 'react-icons/fi'
+import { FiEdit2, FiTrash2, FiEye, FiFilter, FiX } from 'react-icons/fi'
 
 const STATUS_CONFIG = {
   pending: { label: 'Pending Review', class: 'badge-yellow' },
@@ -18,6 +18,7 @@ const MyCrops = () => {
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState('')
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [viewingCrop, setViewingCrop] = useState(null)
 
   const fetchCrops = async () => {
     setLoading(true)
@@ -90,9 +91,9 @@ const MyCrops = () => {
                           <p className="text-xs text-red-500 mb-2">Reason: {crop.rejectionReason}</p>
                         )}
                         <div className="flex gap-2">
-                          <button className="flex-1 btn-ghost text-xs py-2 justify-center"><FiEye /> View</button>
+                          <button onClick={() => setViewingCrop(crop)} className="flex-1 btn-ghost text-xs py-2 justify-center"><FiEye /> View</button>
                           {!['sold', 'rejected'].includes(crop.status) && (
-                            <button className="flex-1 btn-ghost text-xs py-2 justify-center text-blue-500"><FiEdit2 /> Edit</button>
+                            <Link to={`/farmer/edit-crop/${crop._id}`} className="flex-1 btn-ghost text-xs py-2 justify-center text-blue-500"><FiEdit2 /> Edit</Link>
                           )}
                           <button onClick={() => handleDelete(crop._id)} className="btn-ghost text-xs py-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 px-3"><FiTrash2 /></button>
                         </div>
@@ -103,6 +104,60 @@ const MyCrops = () => {
           }
         </div>
       </div>
+
+      {viewingCrop && (
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4 animate-fade-in" onClick={() => setViewingCrop(null)}>
+          <div className="bg-white dark:bg-slate-800 rounded-3xl overflow-hidden max-w-lg w-full shadow-2xl animate-scale-up" onClick={e => e.stopPropagation()}>
+            <div className="h-48 bg-gray-100 dark:bg-slate-700 relative">
+              {viewingCrop.images?.[0]?.url 
+                ? <img src={viewingCrop.images[0].url} alt="" className="w-full h-full object-cover" />
+                : <div className="w-full h-full flex items-center justify-center text-6xl">🌾</div>}
+              <button onClick={() => setViewingCrop(null)} className="absolute top-4 right-4 bg-black/20 hover:bg-black/40 text-white p-2 rounded-full backdrop-blur-sm transition-all"><FiX className="w-5 h-5" /></button>
+            </div>
+            <div className="p-6">
+              <div className="flex justify-between items-start mb-4">
+                <div>
+                  <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-1">{viewingCrop.cropType}</h2>
+                  <p className="text-gray-500 dark:text-gray-400">{viewingCrop.variety}</p>
+                </div>
+                <span className={STATUS_CONFIG[viewingCrop.status]?.class || 'badge-yellow'}>
+                  {STATUS_CONFIG[viewingCrop.status]?.label || 'Pending'}
+                </span>
+              </div>
+              
+              <div className="grid grid-cols-2 gap-4 mb-6">
+                <div className="p-3 bg-gray-50 dark:bg-slate-700/50 rounded-2xl">
+                  <p className="text-xs text-gray-400 mb-1">Quantity</p>
+                  <p className="font-bold text-gray-900 dark:text-white">{viewingCrop.quantity} {viewingCrop.unit}</p>
+                </div>
+                <div className="p-3 bg-gray-50 dark:bg-slate-700/50 rounded-2xl">
+                  <p className="text-xs text-gray-400 mb-1">Price</p>
+                  <p className="font-bold text-primary-600">₹{viewingCrop.price}/{viewingCrop.unit}</p>
+                </div>
+              </div>
+
+              {viewingCrop.description && (
+                <div className="mb-6">
+                  <p className="text-xs text-gray-400 mb-2">Description</p>
+                  <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed">{viewingCrop.description}</p>
+                </div>
+              )}
+
+              <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 mb-6">
+                <span className="p-1 px-2 bg-gray-100 dark:bg-slate-700 rounded-lg">{viewingCrop.location?.district}, {viewingCrop.location?.state}</span>
+                {viewingCrop.isOrganic && <span className="p-1 px-2 bg-green-100 dark:bg-green-900/20 text-green-600 dark:text-green-400 rounded-lg">🌿 Organic</span>}
+              </div>
+
+              <div className="flex gap-3">
+                <button onClick={() => setViewingCrop(null)} className="flex-1 btn-ghost justify-center py-3">Close</button>
+                {!['sold', 'rejected'].includes(viewingCrop.status) && (
+                  <Link to={`/farmer/edit-crop/${viewingCrop._id}`} className="flex-1 btn-primary justify-center py-3"><FiEdit2 /> Edit Listing</Link>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

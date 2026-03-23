@@ -66,6 +66,7 @@ const App = () => {
           <Route path="/farmer/dashboard" element={<ProtectedRoute roles={['farmer']}><FarmerDashboard /></ProtectedRoute>} />
           <Route path="/farmer/sell-crop" element={<ProtectedRoute roles={['farmer']}><SellCrop /></ProtectedRoute>} />
           <Route path="/farmer/my-crops" element={<ProtectedRoute roles={['farmer']}><MyCrops /></ProtectedRoute>} />
+          <Route path="/farmer/edit-crop/:id" element={<ProtectedRoute roles={['farmer']}><SellCrop /></ProtectedRoute>} />
           <Route path="/farmer/orders" element={<ProtectedRoute roles={['farmer']}><FarmerOrders /></ProtectedRoute>} />
           <Route path="/farmer/disease-detection" element={<ProtectedRoute roles={['farmer']}><DiseaseDetection /></ProtectedRoute>} />
           <Route path="/farmer/disease-history" element={<ProtectedRoute roles={['farmer']}><DiseaseHistory /></ProtectedRoute>} />
