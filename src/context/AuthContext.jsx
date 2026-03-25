@@ -8,34 +8,24 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true)
   //  naveen kumar
   const loadUser = useCallback(async () => {
-    const token = localStorage.getItem('accessToken')
-    if (!token) { setLoading(false); return }
     try {
-      
-      api.defaults.headers.common['Authorization'] = `Bearer ${token}`
-      const { data } = await api.get('/auth/me')
-      setUser(data.data.user)
-    } catch {
-
-      localStorage.removeItem('accessToken')
-      localStorage.removeItem('refreshToken')
-    } finally { setLoading(false) }
-  }, [])
+      const { data } = await api.get('/auth/me');
+      setUser(data.data.user);
+    } catch (err) {
+      setUser(null);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => { loadUser() }, [loadUser])
 
-  const login = (userData, accessToken, refreshToken) => {
-    localStorage.setItem('accessToken', accessToken)
-    localStorage.setItem('refreshToken', refreshToken)
-    api.defaults.headers.common['Authorization'] = `Bearer ${accessToken}`
+  const login = (userData) => {
     setUser(userData)
   }
 
   const logout = async () => {
     try { await api.post('/auth/logout') } catch { }
-    localStorage.removeItem('accessToken')
-    localStorage.removeItem('refreshToken')
-    delete api.defaults.headers.common['Authorization']
     setUser(null)
   }
 

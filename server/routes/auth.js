@@ -1,9 +1,22 @@
 const express = require('express');
 const router = express.Router();
+const passport = require('passport');
 const User = require('../models/User');
 const { generateAccessToken, generateRefreshToken, verifyRefreshToken } = require('../utils/jwt');
 const { generateOTP, storeOTP, verifyOTPFromStore, sendOTPviaSMS } = require('../utils/sms');
 const { authenticate } = require('../middleware/auth');
+
+const cookieOptions = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === 'production',
+  sameSite: 'lax',
+  maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days for refresh token
+};
+
+const accessCookieOptions = {
+  ...cookieOptions,
+  maxAge: 15 * 60 * 1000 // 15 minutes for access token
+};
 
 // @POST /api/auth/register
 router.post('/register', async (req, res, next) => {
@@ -29,7 +42,11 @@ router.post('/register', async (req, res, next) => {
     const refreshToken = generateRefreshToken({ id: user._id, role: user.role });
     user.refreshToken = refreshToken;
     await user.save();
-    res.status(201).json({ success: true, message: 'Registration successful', data: { user, accessToken, refreshToken } });
+
+    res.cookie('accessToken', accessToken, accessCookieOptions);
+    res.cookie('refreshToken', refreshToken, cookieOptions);
+
+    res.status(201).json({ success: true, message: 'Registration successful', data: { user } });
   } catch (error) { next(error); }
 });
 
@@ -61,7 +78,11 @@ router.post('/verify-otp', async (req, res, next) => {
       const refreshToken = generateRefreshToken({ id: user._id, role: user.role });
       user.refreshToken = refreshToken;
       await user.save();
-      return res.json({ success: true, message: 'OTP verified', data: { user, accessToken, refreshToken } });
+
+      res.cookie('accessToken', accessToken, accessCookieOptions);
+      res.cookie('refreshToken', refreshToken, cookieOptions);
+
+      return res.json({ success: true, message: 'OTP verified', data: { user } });
     }
     res.json({ success: true, message: 'OTP verified. Proceed to registration.' });
   } catch (error) { next(error); }
@@ -81,20 +102,27 @@ router.post('/login', async (req, res, next) => {
     const refreshToken = generateRefreshToken({ id: user._id, role: user.role });
     user.refreshToken = refreshToken;
     await user.save();
-    res.json({ success: true, message: 'Login successful', data: { user, accessToken, refreshToken } });
+
+    res.cookie('accessToken', accessToken, accessCookieOptions);
+    res.cookie('refreshToken', refreshToken, cookieOptions);
+
+    res.json({ success: true, message: 'Login successful', data: { user } });
   } catch (error) { next(error); }
 });
 
 // @POST /api/auth/refresh-token
 router.post('/refresh-token', async (req, res, next) => {
   try {
-    const { refreshToken } = req.body;
+    const refreshToken = req.cookies?.refreshToken;
     if (!refreshToken) return res.status(400).json({ success: false, message: 'Refresh token required' });
     const decoded = verifyRefreshToken(refreshToken);
     const user = await User.findById(decoded.id);
     if (!user || user.refreshToken !== refreshToken) return res.status(401).json({ success: false, message: 'Invalid refresh token' });
+    
     const newAccessToken = generateAccessToken({ id: user._id, role: user.role });
-    res.json({ success: true, data: { accessToken: newAccessToken } });
+    res.cookie('accessToken', newAccessToken, accessCookieOptions);
+    
+    res.json({ success: true, message: 'Token refreshed' });
   } catch (error) { next(error); }
 });
 
@@ -108,8 +136,55 @@ router.post('/logout', authenticate, async (req, res, next) => {
   try {
     req.user.refreshToken = '';
     await req.user.save();
+    
+    res.clearCookie('accessToken', accessCookieOptions);
+    res.clearCookie('refreshToken', cookieOptions);
+    
+    if (req.session) {
+      req.session.destroy();
+    }
+
     res.json({ success: true, message: 'Logged out successfully' });
   } catch (error) { next(error); }
 });
+
+// ─── Google OAuth ───────────────────────────────────────────────────────────
+
+// @GET /api/auth/google
+router.get('/google', (req, res, next) => {
+  const { role } = req.query;
+  if (role) {
+    req.session.selectedRole = role;
+  }
+  passport.authenticate('google', { 
+    scope: ['profile', 'email'],
+    prompt: 'select_account'
+  })(req, res, next);
+});
+
+// @GET /api/auth/google/callback
+router.get('/google/callback', 
+  passport.authenticate('google', { failureRedirect: `${process.env.FRONTEND_URL}/login?error=true` }),
+  async (req, res) => {
+    try {
+      const user = req.user;
+      const accessToken = generateAccessToken({ id: user._id, role: user.role });
+      const refreshToken = generateRefreshToken({ id: user._id, role: user.role });
+
+      // Save refresh token to user (optional but recommended)
+      user.refreshToken = refreshToken;
+      await user.save();
+
+      // Set cookies
+      res.cookie('accessToken', accessToken, accessCookieOptions);
+      res.cookie('refreshToken', refreshToken, cookieOptions);
+
+      res.redirect(`${process.env.FRONTEND_URL}/`);
+    } catch (error) {
+      console.error('Google Callback Error:', error);
+      res.redirect(`${process.env.FRONTEND_URL}/login?error=server_error`);
+    }
+  }
+);
 
 module.exports = router;

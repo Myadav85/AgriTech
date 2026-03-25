@@ -18,7 +18,8 @@ const userSchema = new mongoose.Schema({
     trim: true,
     match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Please provide a valid email address']
   },
-  password: { type: String, minlength: 6 },
+  googleId: { type: String, unique: true, sparse: true },
+  password: { type: String, minlength: 6,maxlength:16 },
   role: { type: String, enum: ['farmer', 'buyer', 'expert', 'admin', 'seller'], required: true },
   profilePhoto: { type: String, default: '' },
   language: { type: String, enum: ['en', 'hi', 'mr', 'gu', 'pa', 'ta', 'te', 'kn', 'bn', 'or'], default: 'en' },

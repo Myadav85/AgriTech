@@ -1,3 +1,4 @@
+require('dotenv').config();
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
@@ -6,7 +7,12 @@ const morgan = require('morgan');
 const { createServer } = require('http');
 const { Server } = require('socket.io');
 const rateLimit = require('express-rate-limit');
-require('dotenv').config();
+const session = require('express-session');
+const { MongoStore } = require('connect-mongo');
+const cookieParser = require('cookie-parser');
+const passport = require('./utils/passport');
+const express_passport = require('passport');
+
 
 const authRoutes = require('./routes/auth');
 const farmerRoutes = require('./routes/farmer');
@@ -55,6 +61,23 @@ app.use(cors({
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(morgan('dev'));
+app.use(cookieParser());
+app.use(session({
+  secret: process.env.SESSION_SECRET || 'agritech_session_secret',
+  resave: false,
+  saveUninitialized: false,
+  store: MongoStore.create({
+    mongoUrl: process.env.MONGODB_URI,
+    ttl: 14 * 24 * 60 * 60 // 14 days
+  }),
+  cookie: {
+    secure: process.env.NODE_ENV === 'production',
+    httpOnly: true,
+    maxAge: 24 * 60 * 60 * 1000 // 24 hours
+  }
+}));
+app.use(express_passport.initialize());
+app.use(express_passport.session());
 app.use('/api', limiter);
 
 // MongoDB Connection
