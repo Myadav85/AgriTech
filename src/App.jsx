@@ -44,6 +44,18 @@ const UserManagement = lazy(() => import('./pages/admin/UserManagement'))
 const FertilizerManagement = lazy(() => import('./pages/admin/FertilizerManagement'))
 const Settings = lazy(() => import('./pages/admin/Settings'))
 
+// Seller (Dukandar)
+const SellerLogin = lazy(() => import('./pages/seller/SellerLogin'))
+const SellerRegister = lazy(() => import('./pages/seller/SellerRegister'))
+const SellerDashboard = lazy(() => import('./pages/seller/Dashboard'))
+const SellerProducts = lazy(() => import('./pages/seller/Products'))
+const AddProduct = lazy(() => import('./pages/seller/AddProduct'))
+const ShopProfile = lazy(() => import('./pages/seller/ShopProfile'))
+
+// Marketplace (Krishi Seed Store)
+const MarketplaceList = lazy(() => import('./pages/marketplace/MarketplaceList'))
+const MarketplaceDetail = lazy(() => import('./pages/marketplace/MarketplaceDetail'))
+
 const App = () => {
   return (
     <BrowserRouter>
@@ -55,6 +67,10 @@ const App = () => {
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/verify-otp" element={<OTPVerification />} />
+
+          {/* Seller Auth (public) */}
+          <Route path="/seller/login" element={<SellerLogin />} />
+          <Route path="/seller/register" element={<SellerRegister />} />
 
           {/* Fertilizer (accessible to all logged-in) */}
           <Route path="/fertilizer" element={<ProtectedRoute roles={['farmer','buyer','expert','admin']}><FertilizerList /></ProtectedRoute>} />
@@ -90,6 +106,16 @@ const App = () => {
           <Route path="/admin/users" element={<ProtectedRoute roles={['admin']}><UserManagement /></ProtectedRoute>} />
           <Route path="/admin/fertilizers" element={<ProtectedRoute roles={['admin']}><FertilizerManagement /></ProtectedRoute>} />
           <Route path="/admin/settings" element={<ProtectedRoute roles={['admin']}><Settings /></ProtectedRoute>} />
+
+          {/* Seller (Dukandar) — protected */}
+          <Route path="/seller/dashboard" element={<ProtectedRoute roles={['seller']}><SellerDashboard /></ProtectedRoute>} />
+          <Route path="/seller/products" element={<ProtectedRoute roles={['seller']}><SellerProducts /></ProtectedRoute>} />
+          <Route path="/seller/add-product" element={<ProtectedRoute roles={['seller']}><AddProduct /></ProtectedRoute>} />
+          <Route path="/seller/shop-profile" element={<ProtectedRoute roles={['seller']}><ShopProfile /></ProtectedRoute>} />
+
+          {/* Marketplace — all logged-in roles */}
+          <Route path="/marketplace" element={<ProtectedRoute roles={['farmer','buyer','expert','admin','seller']}><MarketplaceList /></ProtectedRoute>} />
+          <Route path="/marketplace/:id" element={<ProtectedRoute roles={['farmer','buyer','expert','admin','seller']}><MarketplaceDetail /></ProtectedRoute>} />
         </Routes>
       </Suspense>
     </BrowserRouter>

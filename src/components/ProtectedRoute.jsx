@@ -9,7 +9,13 @@ const ProtectedRoute = ({ children, roles }) => {
   if (!isAuthenticated) return <Navigate to="/login" replace />
 
   if (roles && roles.length > 0 && !roles.includes(user?.role)) {
-    const dashMap = { farmer: '/farmer/dashboard', buyer: '/buyer/dashboard', expert: '/expert/dashboard', admin: '/admin/dashboard' }
+    const dashMap = {
+      farmer: '/farmer/dashboard',
+      buyer: '/buyer/dashboard',
+      expert: '/expert/dashboard',
+      admin: '/admin/dashboard',
+      seller: '/seller/dashboard'
+    }
     return <Navigate to={dashMap[user?.role] || '/'} replace />
   }
 

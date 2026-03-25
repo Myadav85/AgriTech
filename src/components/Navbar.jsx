@@ -12,13 +12,15 @@ const NAV_LINKS = {
     { label: 'My Crops', href: '/farmer/my-crops' },
     { label: 'Disease Detection', href: '/farmer/disease-detection' },
     { label: 'Consult Expert', href: '/farmer/consult-expert' },
-    { label: 'Marketplace', href: '/fertilizer' }
+    { label: 'Marketplace', href: '/fertilizer' },
+    { label: '🌾 Seed Store', href: '/marketplace' }
   ],
   buyer: [
     { label: 'Dashboard', href: '/buyer/dashboard' },
     { label: 'Browse Crops', href: '/buyer/browse' },
     { label: 'My Orders', href: '/buyer/orders' },
-    { label: 'Marketplace', href: '/fertilizer' }
+    { label: 'Marketplace', href: '/fertilizer' },
+    { label: '🌾 Seed Store', href: '/marketplace' }
   ],
   expert: [
     { label: 'Dashboard', href: '/expert/dashboard' },
@@ -30,6 +32,13 @@ const NAV_LINKS = {
     { label: 'Users', href: '/admin/users' },
     { label: 'Fertilizers', href: '/admin/fertilizers' },
     { label: 'Settings', href: '/admin/settings' }
+  ],
+  seller: [
+    { label: 'Dashboard', href: '/seller/dashboard' },
+    { label: 'My Products', href: '/seller/products' },
+    { label: 'Add Product', href: '/seller/add-product' },
+    { label: 'Shop Profile', href: '/seller/shop-profile' },
+    { label: 'Marketplace', href: '/marketplace' }
   ]
 }
 
@@ -104,14 +113,16 @@ const Navbar = ({ onMenuClick }) => {
 
                 {dropdownOpen && (
                   <div className="absolute right-0 top-12 w-48 bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-gray-100 dark:border-slate-700 py-2 z-50 animate-fade-in">
-                    <Link to={profilePath} onClick={() => setDropdownOpen(false)}
-                      className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-700">
-                      <FiUser /> Profile
-                    </Link>
                     {user.role === 'admin' && (
                       <Link to="/admin/settings" onClick={() => setDropdownOpen(false)}
                         className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-700">
                         <FiSettings /> Settings
+                      </Link>
+                    )}
+                    {(user.role === 'seller' || user.role === 'farmer' || user.role === 'buyer' || user.role === 'expert') && (
+                      <Link to={profilePath} onClick={() => setDropdownOpen(false)}
+                        className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-700">
+                        <FiUser /> Profile
                       </Link>
                     )}
                     <hr className="my-1 border-gray-100 dark:border-slate-700" />
