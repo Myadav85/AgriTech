@@ -3,8 +3,21 @@ const bcrypt = require('bcryptjs');
 
 const userSchema = new mongoose.Schema({
   name: { type: String, required: true, trim: true },
-  mobile: { type: String, unique: true, sparse: true, trim: true },
-  email: { type: String, unique: true, sparse: true, lowercase: true, trim: true },
+  mobile: {
+    type: String,
+    unique: true,
+    sparse: true,
+    trim: true,
+    match: [/^(\+91|91)?[6-9]\d{9}$/, 'Please provide a valid Indian mobile number']
+  },
+  email: {
+    type: String,
+    unique: true,
+    sparse: true,
+    lowercase: true,
+    trim: true,
+    match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Please provide a valid email address']
+  },
   password: { type: String, minlength: 6 },
   role: { type: String, enum: ['farmer', 'buyer', 'expert', 'admin'], required: true },
   profilePhoto: { type: String, default: '' },
@@ -37,6 +50,14 @@ const userSchema = new mongoose.Schema({
   isActive: { type: Boolean, default: true },
   refreshToken: { type: String, default: '' }
 }, { timestamps: true });
+
+// Ensure at least email or mobile is present (schema-level safety net)
+userSchema.pre('validate', function (next) {
+  if (!this.email && !this.mobile) {
+    return next(new Error('Email ya Mobile number mein se ek dena zaroori hai.'));
+  }
+  next();
+});
 
 // Hash password before save
 userSchema.pre('save', async function (next) {

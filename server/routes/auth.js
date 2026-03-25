@@ -12,7 +12,16 @@ router.post('/register', async (req, res, next) => {
     if ((!mobile && !email) || !name || !role) {
       return res.status(400).json({ success: false, message: 'Name, role, and mobile or email are required' });
     }
-    const existing = await User.findOne({ $or: [{ mobile }, { email }].filter(Boolean) });
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      return res.status(400).json({ success: false, message: 'Please provide a valid email address' });
+    }
+    if (mobile && !/^(\+91|91)?[6-9]\d{9}$/.test(mobile.trim())) {
+      return res.status(400).json({ success: false, message: 'Please provide a valid mobile number' });
+    }
+    const orConditions = [];
+    if (mobile && mobile.trim()) orConditions.push({ mobile: mobile.trim() });
+    if (email && email.trim()) orConditions.push({ email: email.trim().toLowerCase() });
+    const existing = orConditions.length > 0 ? await User.findOne({ $or: orConditions }) : null;
     if (existing) return res.status(400).json({ success: false, message: 'User already exists with this mobile/email' });
 
     const user = await User.create({ name, mobile, email, password, role, location, language });

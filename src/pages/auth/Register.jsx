@@ -32,10 +32,33 @@ const Register = () => {
   const handleSubmit = async () => {
     setLoading(true)
     try {
-      await api.post('/auth/register', form)
-      await api.post('/auth/send-otp', { mobile: form.mobile })
-      toast.success('Registration successful! Verify your mobile.')
-      navigate('/verify-otp', { state: { mobile: form.mobile, action: 'register' } })
+      // Clean empty strings — sirf real values bhejo backend ko
+      const payload = {
+        name: form.name.trim(),
+        role: form.role,
+        password: form.password,
+        language: form.language,
+        location: form.location,
+        ...(form.mobile.trim() && { mobile: form.mobile.trim() }),
+        ...(form.email.trim() && { email: form.email.trim().toLowerCase() }),
+      }
+
+      if (!payload.mobile && !payload.email) {
+        toast.error('Mobile number ya email mein se ek zaroor dalo')
+        setLoading(false)
+        return
+      }
+
+      await api.post('/auth/register', payload)
+
+      if (payload.mobile) {
+        await api.post('/auth/send-otp', { mobile: payload.mobile })
+        toast.success('Registration successful! OTP bheja gaya mobile pe.')
+        navigate('/verify-otp', { state: { mobile: payload.mobile, action: 'register' } })
+      } else {
+        toast.success('Registration successful! Ab login karo.')
+        navigate('/login')
+      }
     } catch (err) { toast.error(err.response?.data?.message || 'Registration failed') }
     finally { setLoading(false) }
   }
@@ -93,12 +116,12 @@ const Register = () => {
                   <input value={form.name} onChange={e => update('name', e.target.value)} placeholder="Your full name" className="input-field pl-10" /></div>
               </div>
               <div>
-                <label className="label">Mobile Number *</label>
+                <label className="label">Mobile Number <span className="text-xs text-gray-400">(Mobile ya Email mein se ek *)</span></label>
                 <div className="relative"><FiPhone className="absolute left-3 top-3.5 text-gray-400" />
                   <input value={form.mobile} onChange={e => update('mobile', e.target.value)} placeholder="10-digit mobile" className="input-field pl-10" maxLength={10} /></div>
               </div>
               <div>
-                <label className="label">Email (Optional)</label>
+                <label className="label">Email <span className="text-xs text-gray-400">(Mobile na ho toh Email *)</span></label>
                 <div className="relative"><FiMail className="absolute left-3 top-3.5 text-gray-400" />
                   <input value={form.email} onChange={e => update('email', e.target.value)} type="email" placeholder="email@example.com" className="input-field pl-10" /></div>
               </div>
@@ -110,7 +133,7 @@ const Register = () => {
               </div>
               <div className="flex gap-3">
                 <button onClick={() => setStep(1)} className="btn-ghost flex-1 justify-center"><FiChevronLeft /> Back</button>
-                <button onClick={() => form.name && form.mobile && form.password && setStep(3)} className="btn-primary flex-1 justify-center">Next <FiChevronRight /></button>
+                <button onClick={() => form.name && (form.mobile || form.email) && form.password && setStep(3)} className="btn-primary flex-1 justify-center">Next <FiChevronRight /></button>
               </div>
             </div>
           )}
