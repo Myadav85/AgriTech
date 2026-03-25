@@ -19,7 +19,7 @@ const userSchema = new mongoose.Schema({
     match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Please provide a valid email address']
   },
   password: { type: String, minlength: 6 },
-  role: { type: String, enum: ['farmer', 'buyer', 'expert', 'admin'], required: true },
+  role: { type: String, enum: ['farmer', 'buyer', 'expert', 'admin', 'seller'], required: true },
   profilePhoto: { type: String, default: '' },
   language: { type: String, enum: ['en', 'hi', 'mr', 'gu', 'pa', 'ta', 'te', 'kn', 'bn', 'or'], default: 'en' },
   location: {
@@ -44,6 +44,12 @@ const userSchema = new mongoose.Schema({
   consultationFee: { type: Number, default: 0 },
   rating: { type: Number, default: 0, min: 0, max: 5 },
   totalRatings: { type: Number, default: 0 },
+  // Seller (Dukandar) specific fields
+  shopName: { type: String, default: '' },
+  shopAddress: { type: String, default: '' },
+  shopContact: { type: String, default: '' },
+  shopBanner: { type: String, default: '' },
+  shopLogo: { type: String, default: '' },
   // Status fields
   isVerified: { type: Boolean, default: false },
   isBlocked: { type: Boolean, default: false },

@@ -10,6 +10,7 @@ const ROLES = [
   { value: 'farmer', label: '🌾 Farmer (किसान)', desc: 'Sell crops & access services' },
   { value: 'buyer', label: '🛒 Buyer (खरीदार)', desc: 'Browse & purchase crops' },
   { value: 'expert', label: '👨‍🔬 Expert (विशेषज्ञ)', desc: 'Provide agricultural consultation' },
+  { value: 'seller', label: '🏪 Seller (दुकानदार)', desc: 'Manage your seed store & products' },
   { value: 'admin', label: '⚙️ Admin', desc: 'Platform management' }
 ]
 
@@ -31,7 +32,13 @@ const Login = () => {
       const { data } = await api.post('/auth/login', { mobile: mobile || undefined, email: email || undefined, password })
       login(data.data.user, data.data.accessToken, data.data.refreshToken)
       toast.success(`Welcome back, ${data.data.user.name}!`)
-      const dash = { farmer: '/farmer/dashboard', buyer: '/buyer/dashboard', expert: '/expert/dashboard', admin: '/admin/dashboard' }
+      const dash = {
+        farmer: '/farmer/dashboard',
+        buyer: '/buyer/dashboard',
+        expert: '/expert/dashboard',
+        admin: '/admin/dashboard',
+        seller: '/seller/dashboard'
+      }
       navigate(dash[data.data.user.role] || '/')
     } catch (err) { toast.error(err.response?.data?.message || 'Login failed') }
     finally { setLoading(false) }

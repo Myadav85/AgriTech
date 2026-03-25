@@ -14,6 +14,7 @@ const buyerRoutes = require('./routes/buyer');
 const fertilizerRoutes = require('./routes/fertilizer');
 const expertRoutes = require('./routes/expert');
 const adminRoutes = require('./routes/admin');
+const sellerRoutes = require('./routes/seller');
 const errorHandler = require('./middleware/errorHandler');
 const { setupChatHandlers } = require('./socket/chatHandler');
 
@@ -77,6 +78,7 @@ app.use('/api/buyer', buyerRoutes);
 app.use('/api/fertilizers', fertilizerRoutes);
 app.use('/api/expert', expertRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/seller', sellerRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {

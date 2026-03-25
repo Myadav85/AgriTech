@@ -8,7 +8,8 @@ import { GiWheat } from 'react-icons/gi'
 const ROLES = [
   { value: 'farmer', label: '🌾 Farmer', desc: 'Sell crops, detect diseases, consult experts', color: 'border-primary-500 bg-primary-50 dark:bg-primary-900/20' },
   { value: 'buyer', label: '🛒 Buyer', desc: 'Browse & purchase directly from farmers', color: 'border-blue-400 bg-blue-50 dark:bg-blue-900/20' },
-  { value: 'expert', label: '👨‍🔬 Expert', desc: 'Provide agricultural consultation', color: 'border-yellow-400 bg-yellow-50 dark:bg-yellow-900/20' }
+  { value: 'expert', label: '👨‍🔬 Expert', desc: 'Provide agricultural consultation', color: 'border-yellow-400 bg-yellow-50 dark:bg-yellow-900/20' },
+  { value: 'seller', label: '🏪 Seller (Dukandar)', desc: 'Manage your seed store & sell products', color: 'border-green-400 bg-green-50 dark:bg-green-900/20' }
 ]
 
 const STATES = ['Andhra Pradesh', 'Bihar', 'Gujarat', 'Haryana', 'Karnataka', 'Madhya Pradesh', 'Maharashtra', 'Punjab', 'Rajasthan', 'Tamil Nadu', 'Telangana', 'Uttar Pradesh', 'West Bengal']
