@@ -19,7 +19,18 @@ const userSchema = new mongoose.Schema({
     match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Please provide a valid email address']
   },
   googleId: { type: String, unique: true, sparse: true },
-  password: { type: String, minlength: 6,maxlength:16 },
+  password: { 
+    type: String, 
+    minlength: 6,
+    validate: {
+      validator: function(v) {
+        // If the password starts with $2a$ or similar, it's likely already hashed
+        if (v && v.startsWith('$2')) return true;
+        return v && v.length <= 16;
+      },
+      message: 'Password cannot be longer than 16 characters'
+    }
+  },
   role: { type: String, enum: ['farmer', 'buyer', 'expert', 'admin', 'seller'], required: true },
   profilePhoto: { type: String, default: '' },
   language: { type: String, enum: ['en', 'hi', 'mr', 'gu', 'pa', 'ta', 'te', 'kn', 'bn', 'or'], default: 'en' },
