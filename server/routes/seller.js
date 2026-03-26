@@ -13,6 +13,8 @@ cloudinary.config({
   api_secret: process.env.CLOUDINARY_API_SECRET
 });
 
+const { validateProductImage } = require('../utils/aiValidator');
+
 const uploadToCloudinary = async (filePath) => {
   const result = await cloudinary.uploader.upload(filePath, { folder: 'agritech/shop-products' });
   fs.unlinkSync(filePath);
@@ -66,6 +68,20 @@ router.post('/products', authenticate, authorize('seller'), upload.array('images
       return res.status(400).json({ success: false, message: 'name, category, price, stock, description are required' });
     }
 
+    // AI IMAGE VALIDATION (OpenRouter)
+    if (req.files && req.files.length > 0) {
+      for (const file of req.files) {
+        const aiResult = await validateProductImage(file.path, category, name);
+        if (!aiResult.isValid) {
+          req.files.forEach(f => fs.existsSync(f.path) && fs.unlinkSync(f.path));
+          return res.status(400).json({ 
+            success: false, 
+            message: `AI Validation Failed: ${aiResult.reason || 'Image content does not match the category.'}` 
+          });
+        }
+      }
+    }
+
     let images = [];
     if (req.files && req.files.length > 0) {
       images = await Promise.all(req.files.map(f => uploadToCloudinary(f.path)));
@@ -87,6 +103,22 @@ router.put('/products/:id', authenticate, authorize('seller'), upload.array('ima
     if (!product) return res.status(404).json({ success: false, message: 'Product not found' });
 
     const { name, category, price, stock, unit, description, brand, tags, discount } = req.body;
+
+    // AI IMAGE VALIDATION for new uploads
+    if (req.files && req.files.length > 0) {
+      const targetCategory = category || product.category;
+      const targetName = name || product.name;
+      for (const file of req.files) {
+        const aiResult = await validateProductImage(file.path, targetCategory, targetName);
+        if (!aiResult.isValid) {
+          req.files.forEach(f => fs.existsSync(f.path) && fs.unlinkSync(f.path));
+          return res.status(400).json({ 
+            success: false, 
+            message: `AI Validation Failed: ${aiResult.reason}` 
+          });
+        }
+      }
+    }
 
     if (name) product.name = name;
     if (category) product.category = category;
