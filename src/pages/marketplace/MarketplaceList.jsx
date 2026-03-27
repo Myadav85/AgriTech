@@ -114,18 +114,23 @@ const MarketplaceList = () => {
                   {product.brand && <p className="mkt-card-brand">{product.brand}</p>}
                   <p className="mkt-card-desc">{product.description.slice(0, 70)}...</p>
                   <div className="mkt-card-meta">
-                    <span className="mkt-card-price">
-                      ₹{product.price.toLocaleString('en-IN')}
-                      <span className="mkt-card-unit">/{product.unit || 'kg'}</span>
-                    </span>
-                    {stockBadge(product.stock)}
+                    <div className="mkt-card-price-container" style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                      <span className="mkt-card-price" style={{ color: '#22c55e', fontSize: '1.2rem', fontWeight: '800' }}>
+                        ₹{product.price.toLocaleString('en-IN')}
+                      </span>
+                      <span className="mkt-card-unit" style={{ color: '#94a3b8', fontSize: '0.85rem' }}>
+                        {product.unitValue 
+                          ? (product.unit === 'bori' ? `Bori (${product.unitValue} kg)` : product.unit === 'packet' ? `Packet (${product.unitValue} ${product.subUnit || 'kg'})` : `${product.unitValue} ${product.unit}`)
+                          : (product.unit || 'kg')
+                        }
+                      </span>
+                    </div>
+                    <div style={{ marginLeft: 'auto' }}>
+                      {stockBadge(product.stock)}
+                    </div>
                   </div>
                   {product.seller && (
                     <div className="mkt-card-shop">
-                      {product.seller.shopLogo
-                        ? <img src={product.seller.shopLogo} alt="" />
-                        : <div className="mkt-shop-avatar">{(product.seller.shopName || product.seller.name || 'S')[0]}</div>
-                      }
                       <span><Store size={11} /> {product.seller.shopName || product.seller.name}</span>
                     </div>
                   )}

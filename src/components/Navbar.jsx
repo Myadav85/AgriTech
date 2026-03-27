@@ -12,15 +12,15 @@ const NAV_LINKS = {
     { label: 'My Crops', href: '/farmer/my-crops' },
     { label: 'Disease Detection', href: '/farmer/disease-detection' },
     { label: 'Consult Expert', href: '/farmer/consult-expert' },
-    { label: 'Marketplace', href: '/fertilizer' },
-    { label: '🌾 Seed Store', href: '/marketplace' }
+
+    { label: 'Marketplace', href: '/marketplace' }
   ],
   buyer: [
     { label: 'Dashboard', href: '/buyer/dashboard' },
     { label: 'Browse Crops', href: '/buyer/browse' },
     { label: 'My Orders', href: '/buyer/orders' },
-    { label: 'Marketplace', href: '/fertilizer' },
-    { label: '🌾 Seed Store', href: '/marketplace' }
+
+    { label: 'Marketplace', href: '/marketplace' }
   ],
   expert: [
     { label: 'Dashboard', href: '/expert/dashboard' },
@@ -54,7 +54,14 @@ const Navbar = ({ onMenuClick }) => {
     navigate('/login')
   }
 
-  const profilePath = user ? `/${user.role}/profile` : '/login'
+  const profileLinks = { 
+    farmer: '/farmer/profile', 
+    expert: '/farmer/profile', 
+    buyer: '/buyer/profile', 
+    seller: '/seller/shop-profile',
+    admin: '/admin/settings'
+  }
+  const profilePath = user ? (profileLinks[user.role] || '/') : '/login'
 
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 glass border-b border-white/20 dark:border-slate-700/50 h-16">

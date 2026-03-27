@@ -11,6 +11,8 @@ const shopProductSchema = new mongoose.Schema({
   price: { type: Number, required: true, min: 0 },
   stock: { type: Number, required: true, min: 0, default: 0 },
   unit: { type: String, default: 'kg' },
+  unitValue: { type: Number },
+  subUnit: { type: String },
   description: { type: String, required: true },
   images: [{ public_id: String, url: String }],
   isAvailable: { type: Boolean, default: true },

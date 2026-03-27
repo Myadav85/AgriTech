@@ -7,6 +7,7 @@ const diseaseReportSchema = new mongoose.Schema({
     url: { type: String, required: true }
   },
   cropType: { type: String, default: '' },
+  detectedPlant: { type: String, default: '' },
   diseaseName: { type: String, required: true },
   confidence: { type: Number, min: 0, max: 100, required: true },
   severity: { type: String, enum: ['low', 'medium', 'high', 'critical'], default: 'medium' },

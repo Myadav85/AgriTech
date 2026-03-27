@@ -67,7 +67,6 @@ const userSchema = new mongoose.Schema({
   shopAddress: { type: String, default: '' },
   shopContact: { type: String, default: '' },
   shopBanner: { type: String, default: '' },
-  shopLogo: { type: String, default: '' },
   // Status fields
   isVerified: { type: Boolean, default: false },
   isBlocked: { type: Boolean, default: false },

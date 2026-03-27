@@ -51,11 +51,24 @@ const OTPVerification = () => {
     try {
       const { data } = await api.post('/auth/verify-otp', { mobile, otp: code })
       toast.success('Mobile verified successfully!')
-      if (data.data?.user && data.data?.accessToken) {
-        login(data.data.user, data.data.accessToken, data.data.refreshToken)
-        const dash = { farmer: '/farmer/dashboard', buyer: '/buyer/dashboard', expert: '/expert/dashboard', admin: '/admin/dashboard' }
-        navigate(dash[data.data.user.role] || '/')
-      } else navigate('/login')
+        if (data.data?.user && data.data?.accessToken) {
+          console.log('OTP Verified, user:', data.data.user)
+          login(data.data.user, data.data.accessToken, data.data.refreshToken)
+          toast.success('Mobile verified successfully!')
+          const dash = { 
+            farmer: '/farmer/dashboard', 
+            buyer: '/buyer/dashboard', 
+            expert: '/expert/dashboard', 
+            admin: '/admin/dashboard',
+            seller: '/seller/dashboard'
+          }
+          const target = dash[data.data.user.role] || '/'
+          console.log('Navigating to:', target)
+          navigate(target)
+        } else {
+          console.warn('User or token missing in OTP response')
+          navigate('/login')
+        }
     } catch (err) {
       toast.error(err.response?.data?.message || 'Invalid OTP')
       setOtp(['', '', '', '', '', ''])

@@ -1,9 +1,10 @@
 import { useState, useRef } from 'react'
+import { Link } from 'react-router-dom'
 import api from '../../services/api'
 import Navbar from '../../components/Navbar'
 import Sidebar from '../../components/Sidebar'
 import toast from 'react-hot-toast'
-import { FiUploadCloud, FiCamera } from 'react-icons/fi'
+import { FiUploadCloud, FiCamera, FiInfo, FiChevronRight } from 'react-icons/fi'
 
 const SEVERITY_COLOR = { low: 'badge-green', medium: 'badge-yellow', high: 'badge-red', critical: 'badge-red' }
 
@@ -14,13 +15,34 @@ const DiseaseDetection = () => {
   const [cropType, setCropType] = useState('')
   const [result, setResult] = useState(null)
   const [loading, setLoading] = useState(false)
+  const [isDragging, setIsDragging] = useState(false)
   const fileRef = useRef()
 
   const handleFile = (file) => {
     if (!file) return
+    if (!file.type.startsWith('image/')) return toast.error('Please upload an image file')
     setSelectedFile(file)
     setPreview(URL.createObjectURL(file))
     setResult(null)
+  }
+
+  const handleDrag = (e) => {
+    e.preventDefault()
+    e.stopPropagation()
+    if (e.type === 'dragenter' || e.type === 'dragover') {
+      setIsDragging(true)
+    } else if (e.type === 'dragleave') {
+      setIsDragging(false)
+    }
+  }
+
+  const handleDrop = (e) => {
+    e.preventDefault()
+    e.stopPropagation()
+    setIsDragging(false)
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      handleFile(e.dataTransfer.files[0])
+    }
   }
 
   const handleDetect = async () => {
@@ -31,9 +53,13 @@ const DiseaseDetection = () => {
       fd.append('image', selectedFile)
       if (cropType) fd.append('cropType', cropType)
       const { data } = await api.post('/farmer/disease-detect', fd, { headers: { 'Content-Type': 'multipart/form-data' } })
+      console.log('🔬 Disease Detection Response:', data);
       setResult(data.data.report)
       toast.success('Analysis complete!')
-    } catch (err) { toast.error(err.response?.data?.message || 'Detection failed') }
+    } catch (err) { 
+      console.error('❌ Detection Error:', err);
+      toast.error(err.response?.data?.message || 'Detection failed') 
+    }
     finally { setLoading(false) }
   }
 
@@ -53,13 +79,29 @@ const DiseaseDetection = () => {
             <div className="card space-y-4">
               <h2 className="section-title">Upload Plant Photo</h2>
 
-              <div onClick={() => fileRef.current?.click()}
-                className={`upload-zone cursor-pointer ${preview ? 'p-2' : 'py-12'}`}>
+              <div 
+                onClick={() => fileRef.current?.click()}
+                onDragEnter={handleDrag}
+                onDragOver={handleDrag}
+                onDragLeave={handleDrag}
+                onDrop={handleDrop}
+                className={`upload-zone cursor-pointer transition-all duration-200 ${preview ? 'p-2' : 'py-12'} ${isDragging ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/10 scale-[1.02]' : ''}`}
+              >
                 <input ref={fileRef} type="file" accept="image/*" className="hidden"
                   onChange={e => handleFile(e.target.files[0])} />
                 {preview
-                  ? <img src={preview} alt="preview" className="w-full h-56 object-cover rounded-xl" />
-                  : <><FiCamera className="text-4xl text-primary-400 mx-auto mb-3" /><p className="text-gray-600 dark:text-gray-400 font-medium">Tap to take photo or upload</p><p className="text-xs text-gray-400 mt-1">JPG, PNG, WEBP · Max 5MB</p></>}
+                  ? <div className="relative group">
+                      <img src={preview} alt="preview" className="w-full h-56 object-cover rounded-xl" />
+                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity rounded-xl flex items-center justify-center">
+                        <p className="text-white text-sm font-medium">Click or Drop to Change</p>
+                      </div>
+                    </div>
+                  : <div className="text-center">
+                      <FiUploadCloud className={`text-4xl mx-auto mb-3 transition-colors ${isDragging ? 'text-primary-600' : 'text-primary-400'}`} />
+                      <p className="text-gray-600 dark:text-gray-400 font-medium">Drag & drop or <span className="text-primary-600">browse</span></p>
+                      <p className="text-xs text-gray-400 mt-1">JPG, PNG, WEBP · Max 5MB</p>
+                    </div>
+                }
               </div>
 
               <div>
@@ -94,7 +136,12 @@ const DiseaseDetection = () => {
                         <h2 className="section-title">{result.isHealthy ? '✅ Healthy Plant!' : '⚠️ Disease Detected'}</h2>
                         {result.severity && <span className={`badge ${SEVERITY_COLOR[result.severity]}`}>{result.severity}</span>}
                       </div>
-                      <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">{result.diseaseName}</h3>
+                      <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-1">{result.diseaseName}</h3>
+                      {result.detectedPlant && (
+                        <p className="text-sm text-gray-500 dark:text-gray-400 mb-2 flex items-center gap-1">
+                          <span className="text-primary-500">🌾</span> Identified on: <span className="font-semibold text-gray-700 dark:text-gray-200">{result.detectedPlant}</span>
+                        </p>
+                      )}
                       <div className="mb-4">
                         <div className="flex justify-between text-sm mb-1">
                           <span className="text-gray-500">AI Confidence</span>
@@ -108,26 +155,67 @@ const DiseaseDetection = () => {
 
                     {!result.isHealthy && result.remedies?.length > 0 && (
                       <div className="card">
-                        <h3 className="font-semibold mb-3 text-gray-800 dark:text-white">💊 Treatment Remedies</h3>
-                        <ul className="space-y-2">{result.remedies.map((r, i) => <li key={i} className="flex items-start gap-2 text-sm text-gray-600 dark:text-gray-300"><span className="text-primary-500 mt-0.5">•</span>{r}</li>)}</ul>
-                        {result.organicRemedies?.length > 0 && (
-                          <><h4 className="font-semibold mt-4 mb-2 text-gray-800 dark:text-white">🌿 Organic Options</h4>
-                          <ul className="space-y-2">{result.organicRemedies.map((r, i) => <li key={i} className="flex items-start gap-2 text-sm text-gray-600 dark:text-gray-300"><span className="text-green-500 mt-0.5">♦</span>{r}</li>)}</ul></>
-                        )}
+                        <h3 className="font-semibold mb-3 text-gray-800 dark:text-white flex items-center gap-2">
+                          <span className="text-xl">💊</span> Treatment & Medicine
+                        </h3>
+                        <div className="space-y-3">
+                          <ul className="space-y-2">
+                            {result.remedies.map((r, i) => (
+                              <li key={i} className="flex items-start gap-2 text-sm text-gray-600 dark:text-gray-300 bg-red-50/50 dark:bg-red-900/10 p-2.5 rounded-lg border border-red-100 dark:border-red-900/20">
+                                <span className="text-red-500 font-bold mt-0.5">•</span>
+                                <span>{r}</span>
+                              </li>
+                            ))}
+                          </ul>
+                          
+                          {result.organicRemedies?.length > 0 && (
+                            <div className="mt-4 pt-4 border-t border-gray-100 dark:border-slate-700">
+                              <h4 className="font-semibold mb-2 text-gray-800 dark:text-white flex items-center gap-2">
+                                <span className="text-lg">🌿</span> Organic Options
+                              </h4>
+                              <ul className="space-y-2">
+                                {result.organicRemedies.map((r, i) => (
+                                  <li key={i} className="flex items-start gap-2 text-sm text-gray-600 dark:text-gray-300 bg-green-50/50 dark:bg-green-900/10 p-2.5 rounded-lg border border-green-100 dark:border-green-900/20">
+                                    <span className="text-green-500 font-bold mt-0.5">♦</span>
+                                    <span>{r}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+                        </div>
                       </div>
                     )}
 
-                    {result.fertilizers?.length > 0 && (
-                      <div className="card">
-                        <h3 className="font-semibold mb-3 text-gray-800 dark:text-white">🧪 Recommended Fertilizers</h3>
-                        <div className="space-y-3">
-                          {result.fertilizers.map((f, i) => (
-                            <div key={i} className="p-3 bg-gray-50 dark:bg-slate-700 rounded-xl">
-                              <p className="font-semibold text-sm text-gray-800 dark:text-white">{f.name}</p>
-                              <p className="text-xs text-gray-500 dark:text-gray-400">Dosage: {f.dosage} · {f.applicationMethod}</p>
-                            </div>
-                          ))}
+                    {!result.isHealthy && (
+                      <div className="card bg-gradient-to-br from-primary-50 to-white dark:from-primary-900/20 dark:to-slate-800 border-primary-100 dark:border-primary-900/30">
+                        <div className="flex items-start gap-3">
+                          <div className="bg-primary-100 dark:bg-primary-900/50 p-2.5 rounded-full text-primary-600 dark:text-primary-400">
+                            <FiInfo size={24} />
+                          </div>
+                          <div>
+                            <h3 className="font-bold text-gray-900 dark:text-white mb-1">Need Expert Advice?</h3>
+                            <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+                              AI suggests these treatments, but for serious infections, we recommend consulting a verified agricultural expert for a personalized plan.
+                            </p>
+                            <Link 
+                              to="/farmer/consult-expert" 
+                              className="btn-primary py-2 px-4 shadow-sm hover:translate-y-[-1px]"
+                            >
+                              Talk to an Expert
+                            </Link>
+                          </div>
                         </div>
+                      </div>
+                    )}
+
+                    {result.isHealthy && (
+                      <div className="card text-center py-10 bg-green-50/30 dark:bg-green-900/10 border-green-100 dark:border-green-900/20">
+                        <div className="text-5xl mb-4">🌻</div>
+                        <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">Your plant looks great!</h3>
+                        <p className="text-gray-500 dark:text-gray-400 max-w-xs mx-auto">
+                          No diseases were detected. Keep up the good work with regular watering and nutrients.
+                        </p>
                       </div>
                     )}
                   </>

@@ -17,14 +17,14 @@ const SIDEBAR_ITEMS = {
     { icon: GiPlantWatering, label: 'Disease Detection', href: '/farmer/disease-detection' },
     { icon: FiClock, label: 'Disease History', href: '/farmer/disease-history' },
     { icon: FiMessageSquare, label: 'Consult Expert', href: '/farmer/consult-expert' },
-    { icon: GiMedicines, label: 'Marketplace', href: '/fertilizer' },
+    { icon: FiSearch, label: 'Marketplace', href: '/marketplace' },
     { icon: FiUsers, label: 'Profile', href: '/farmer/profile' }
   ],
   buyer: [
     { icon: FiGrid, label: 'Dashboard', href: '/buyer/dashboard' },
     { icon: FiSearch, label: 'Browse Crops', href: '/buyer/browse' },
     { icon: FiPackage, label: 'My Orders', href: '/buyer/orders' },
-    { icon: FiShoppingCart, label: 'Marketplace', href: '/fertilizer' }
+    { icon: FiSearch, label: 'Marketplace', href: '/marketplace' }
   ],
   expert: [
     { icon: FiGrid, label: 'Dashboard', href: '/expert/dashboard' },
@@ -37,6 +37,13 @@ const SIDEBAR_ITEMS = {
     { icon: GiMedicines, label: 'Fertilizers', href: '/admin/fertilizers' },
     { icon: FiUsers, label: 'Users', href: '/admin/users' },
     { icon: FiShield, label: 'Settings', href: '/admin/settings' }
+  ],
+  seller: [
+    { icon: FiGrid, label: 'Dashboard', href: '/seller/dashboard' },
+    { icon: FiPackage, label: 'My Products', href: '/seller/products' },
+    { icon: FiPlus, label: 'Add Product', href: '/seller/add-product' },
+    { icon: FiUsers, label: 'Shop Profile', href: '/seller/shop-profile' },
+    { icon: FiSearch, label: 'Seed Store', href: '/marketplace' }
   ]
 }
 

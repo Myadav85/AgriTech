@@ -794,15 +794,29 @@
 
 .seller-product-meta {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 10px;
 }
 
 .seller-product-price {
-  font-size: 15px;
+  font-size: 18px;
   font-weight: 800;
-  color: #15803d;
+  color: #22c55e;
+  line-height: 1;
+}
+
+.seller-product-unit-info {
+  font-size: 13px;
+  color: var(--seller-muted);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.seller-product-stock-badge {
+  margin-top: 8px;
+  align-self: flex-start;
 }
 
 .seller-product-actions {

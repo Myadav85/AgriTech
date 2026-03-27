@@ -47,7 +47,11 @@ router.post('/register', async (req, res, next) => {
     res.cookie('accessToken', accessToken, accessCookieOptions);
     res.cookie('refreshToken', refreshToken, cookieOptions);
 
-    res.status(201).json({ success: true, message: 'Registration successful', data: { user } });
+    res.status(201).json({ 
+      success: true, 
+      message: 'Registration successful', 
+      data: { user, accessToken, refreshToken } 
+    });
   } catch (error) { next(error); }
 });
 
@@ -83,7 +87,7 @@ router.post('/verify-otp', async (req, res, next) => {
       res.cookie('accessToken', accessToken, accessCookieOptions);
       res.cookie('refreshToken', refreshToken, cookieOptions);
 
-      return res.json({ success: true, message: 'OTP verified', data: { user } });
+      return res.json({ success: true, message: 'OTP verified', data: { user, accessToken, refreshToken } });
     }
     res.json({ success: true, message: 'OTP verified. Proceed to registration.' });
   } catch (error) { next(error); }
@@ -138,8 +142,14 @@ router.post('/logout', authenticate, async (req, res, next) => {
     req.user.refreshToken = '';
     await req.user.save();
     
-    res.clearCookie('accessToken', accessCookieOptions);
-    res.clearCookie('refreshToken', cookieOptions);
+    const clearCookieOptions = {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax'
+    };
+    
+    res.clearCookie('accessToken', clearCookieOptions);
+    res.clearCookie('refreshToken', clearCookieOptions);
     
     if (req.session) {
       req.session.destroy();
@@ -180,7 +190,7 @@ router.get('/google/callback',
       res.cookie('accessToken', accessToken, accessCookieOptions);
       res.cookie('refreshToken', refreshToken, cookieOptions);
 
-      res.redirect(`${process.env.FRONTEND_URL}/`);
+      res.redirect(`${process.env.FRONTEND_URL}/?login=success`);
     } catch (error) {
       console.error('Google Callback Error:', error);
       res.redirect(`${process.env.FRONTEND_URL}/login?error=server_error`);

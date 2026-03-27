@@ -20,12 +20,16 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => { loadUser() }, [loadUser])
 
-  const login = (userData) => {
+  const login = (userData, accessToken, refreshToken) => {
     setUser(userData)
+    if (accessToken) localStorage.setItem('accessToken', accessToken)
+    if (refreshToken) localStorage.setItem('refreshToken', refreshToken)
   }
 
   const logout = async () => {
     try { await api.post('/auth/logout') } catch { }
+    localStorage.removeItem('accessToken')
+    localStorage.removeItem('refreshToken')
     setUser(null)
   }
 

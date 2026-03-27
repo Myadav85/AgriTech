@@ -95,6 +95,7 @@ const App = () => {
           <Route path="/buyer/browse" element={<ProtectedRoute roles={['buyer']}><BrowseCrops /></ProtectedRoute>} />
           <Route path="/buyer/crops/:id" element={<ProtectedRoute roles={['buyer']}><CropDetail /></ProtectedRoute>} />
           <Route path="/buyer/orders" element={<ProtectedRoute roles={['buyer']}><BuyerOrders /></ProtectedRoute>} />
+          <Route path="/buyer/profile" element={<ProtectedRoute roles={['buyer']}><Profile /></ProtectedRoute>} />
 
           {/* Expert */}
           <Route path="/expert/dashboard" element={<ProtectedRoute roles={['expert']}><ExpertDashboard /></ProtectedRoute>} />

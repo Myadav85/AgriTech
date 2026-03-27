@@ -1,16 +1,17 @@
-import { Link } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import Navbar from '../components/Navbar'
 import MSPTicker from '../components/MSPTicker'
 import { FiArrowRight, FiStar, FiShield, FiZap, FiUsers } from 'react-icons/fi'
-import { GiPlantWatering, GiMedicines, GiWheat, GiFarmer } from 'react-icons/gi'
+import { GiPlantWatering, GiWheat, GiFarmer } from 'react-icons/gi'
 import { MdRecordVoiceOver } from 'react-icons/md'
 
 const QUICK_ACTIONS = [
   { icon: GiWheat, label: 'Sell Crop', desc: 'List your harvest at best MSP prices', href: '/farmer/sell-crop', color: 'from-green-500 to-primary-600', roles: ['farmer'] },
   { icon: GiPlantWatering, label: 'Disease Detection', desc: 'AI-powered plant disease detection', href: '/farmer/disease-detection', color: 'from-emerald-500 to-teal-600', roles: ['farmer'] },
   { icon: MdRecordVoiceOver, label: 'Consult Expert', desc: 'Chat/video with agricultural experts', href: '/farmer/consult-expert', color: 'from-blue-500 to-indigo-600', roles: ['farmer', 'buyer'] },
-  { icon: GiMedicines, label: 'Buy Fertilizers', desc: 'Get inputs at government prices', href: '/fertilizer', color: 'from-orange-500 to-earth-600', roles: ['farmer', 'buyer'] },
+
   { icon: GiWheat, label: 'Browse Crops', desc: 'Buy fresh crops from verified farmers', href: '/buyer/browse', color: 'from-green-400 to-primary-500', roles: ['buyer'] },
 ]
 
@@ -36,7 +37,16 @@ const TESTIMONIALS = [
 
 const Home = () => {
   const { user } = useAuth()
+  const navigate = useNavigate()
   const actions = QUICK_ACTIONS.filter(a => !user || a.roles.includes(user.role))
+
+  useEffect(() => {
+    const isAuthSuccess = new URLSearchParams(window.location.search).get('login') === 'success'
+    if (user && isAuthSuccess) {
+      console.log('Auth success detected, navigating to:', `/${user.role}/dashboard`)
+      navigate(`/${user.role}/dashboard`)
+    }
+  }, [user, navigate])
 
   return (
     <div className="min-h-screen bg-white dark:bg-slate-900">
@@ -61,9 +71,9 @@ const Home = () => {
             {user
               ? <Link to={`/${user.role}/dashboard`} className="btn-primary text-lg px-8 py-4">Go to Dashboard <FiArrowRight /></Link>
               : <>
-                  <Link to="/register" className="btn-primary text-lg px-8 py-4">Start for Free <FiArrowRight /></Link>
-                  <Link to="/login" className="btn-outline text-lg px-8 py-4">Sign In</Link>
-                </>}
+                <Link to="/register" className="btn-primary text-lg px-8 py-4">Start for Free <FiArrowRight /></Link>
+                <Link to="/login" className="btn-outline text-lg px-8 py-4">Sign In</Link>
+              </>}
           </div>
           {/* Stats */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mt-16 max-w-3xl mx-auto">
