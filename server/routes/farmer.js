@@ -8,7 +8,10 @@ const User = require('../models/User');
 const { authenticate, authorize } = require('../middleware/auth');
 const upload = require('../middleware/upload');
 const { uploadToCloudinary } = require('../utils/cloudinary');
-const axios = require('axios');
+const { validateCropImage } = require('../utils/plantValidator');
+const { getPlantHealth } = require('../utils/diseaseDetector');
+const fs = require('fs');
+const path = require('path');
 
 const farmerOnly = [authenticate, authorize('farmer')];
 
@@ -35,6 +38,22 @@ router.get('/dashboard', ...farmerOnly, async (req, res, next) => {
 router.post('/crops', ...farmerOnly, upload.array('images', 5), async (req, res, next) => {
   try {
     const { cropType, variety, quantity, unit, price, description, location, harvestDate, isOrganic } = req.body;
+
+    // Plant.id image validation — verify crop image matches entered crop type
+    if (req.files && req.files.length > 0) {
+      for (const file of req.files) {
+        const validation = await validateCropImage(file.path, cropType);
+        if (!validation.isValid) {
+          req.files.forEach(f => fs.existsSync(f.path) && fs.unlinkSync(f.path));
+          return res.status(400).json({
+            success: false,
+            message: `Image Verification Failed: ${validation.reason}`,
+            plantIdResult: validation
+          });
+        }
+      }
+    }
+
     const imageUploads = req.files ? await Promise.all(req.files.map(f => uploadToCloudinary(f.path, 'agritech/crops'))) : [];
     const crop = await Crop.create({
       farmer: req.user._id, cropType, variety, quantity, unit, price,
@@ -72,6 +91,23 @@ router.put('/crops/:id', ...farmerOnly, upload.array('images', 5), async (req, r
     const crop = await Crop.findOne({ _id: req.params.id, farmer: req.user._id });
     if (!crop) return res.status(404).json({ success: false, message: 'Crop not found' });
     if (crop.status === 'sold') return res.status(400).json({ success: false, message: 'Cannot edit sold crop' });
+
+    // Plant.id image validation for new uploads
+    if (req.files && req.files.length > 0) {
+      const targetCropType = req.body.cropType || crop.cropType;
+      for (const file of req.files) {
+        const validation = await validateCropImage(file.path, targetCropType);
+        if (!validation.isValid) {
+          req.files.forEach(f => fs.existsSync(f.path) && fs.unlinkSync(f.path));
+          return res.status(400).json({
+            success: false,
+            message: `Image Verification Failed: ${validation.reason}`,
+            plantIdResult: validation
+          });
+        }
+      }
+    }
+
     const newImages = req.files ? await Promise.all(req.files.map(f => uploadToCloudinary(f.path, 'agritech/crops'))) : [];
     const { location, ...rest } = req.body;
     const updates = { ...rest, status: 'pending' };
@@ -100,29 +136,33 @@ router.get('/orders', ...farmerOnly, async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-// POST /api/farmer/disease-detect
 router.post('/disease-detect', ...farmerOnly, upload.single('image'), async (req, res, next) => {
   try {
-    if (!req.file) return res.status(400).json({ success: false, message: 'Image is required' });
-    const imageData = await uploadToCloudinary(req.file.path, 'agritech/disease');
-    // Call ML service
-    let mlResult = {
-      diseaseName: 'Leaf Blight', confidence: 87.5, severity: 'medium',
-      remedies: ['Apply copper fungicide', 'Remove affected leaves', 'Ensure proper drainage'],
-      organicRemedies: ['Neem oil spray', 'Garlic extract solution'],
-      fertilizers: [{ name: 'DAP', dosage: '50kg/acre', applicationMethod: 'Broadcast' }],
-      preventiveMeasures: ['Crop rotation', 'Use resistant varieties'],
-      isHealthy: false
-    };
-    try {
-      const mlResponse = await axios.post(`${process.env.ML_SERVICE_URL || 'http://localhost:8000'}/predict`, { image_url: imageData.url }, { timeout: 10000 });
-      mlResult = mlResponse.data;
-    } catch (mlError) {
-      console.log('ML service unavailable, using fallback response');
+    if (!req.file) {
+      return res.status(400).json({ success: false, message: 'Image is required' });
     }
-    const report = await DiseaseReport.create({ farmer: req.user._id, image: imageData, cropType: req.body.cropType, ...mlResult });
-    res.json({ success: true, message: 'Disease detection complete', data: { report } });
-  } catch (error) { next(error); }
+    
+    // Cloudinary upload
+    const imageData = await uploadToCloudinary(req.file.path, 'agritech/disease');
+
+    // Call Plant.id Health API
+    const mlResult = await getPlantHealth(req.file.path);
+
+    const report = await DiseaseReport.create({ 
+      farmer: req.user._id, 
+      image: imageData, 
+      cropType: req.body.cropType || 'Unknown', 
+      ...mlResult 
+    });
+
+    // Clean up temp file
+    try { fs.unlinkSync(req.file.path); } catch (e) {}
+
+    res.status(201).json({ success: true, data: { report } });
+  } catch (error) {
+    console.error('❌ Disease detection error:', error.message);
+    next(error);
+  }
 });
 
 // GET /api/farmer/disease-history
