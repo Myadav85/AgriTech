@@ -1,4 +1,5 @@
-import { Link } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import Navbar from '../components/Navbar'
 import MSPTicker from '../components/MSPTicker'
@@ -36,7 +37,16 @@ const TESTIMONIALS = [
 
 const Home = () => {
   const { user } = useAuth()
+  const navigate = useNavigate()
   const actions = QUICK_ACTIONS.filter(a => !user || a.roles.includes(user.role))
+
+  useEffect(() => {
+    const isAuthSuccess = new URLSearchParams(window.location.search).get('login') === 'success'
+    if (user && isAuthSuccess) {
+      console.log('Auth success detected, navigating to:', `/${user.role}/dashboard`)
+      navigate(`/${user.role}/dashboard`)
+    }
+  }, [user, navigate])
 
   return (
     <div className="min-h-screen bg-white dark:bg-slate-900">
@@ -61,9 +71,9 @@ const Home = () => {
             {user
               ? <Link to={`/${user.role}/dashboard`} className="btn-primary text-lg px-8 py-4">Go to Dashboard <FiArrowRight /></Link>
               : <>
-                  <Link to="/register" className="btn-primary text-lg px-8 py-4">Start for Free <FiArrowRight /></Link>
-                  <Link to="/login" className="btn-outline text-lg px-8 py-4">Sign In</Link>
-                </>}
+                <Link to="/register" className="btn-primary text-lg px-8 py-4">Start for Free <FiArrowRight /></Link>
+                <Link to="/login" className="btn-outline text-lg px-8 py-4">Sign In</Link>
+              </>}
           </div>
           {/* Stats */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mt-16 max-w-3xl mx-auto">

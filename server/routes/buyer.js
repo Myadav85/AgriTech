@@ -2,7 +2,10 @@ const express = require('express');
 const router = express.Router();
 const Crop = require('../models/Crop');
 const Order = require('../models/Order');
+const User = require('../models/User');
 const { authenticate, authorize } = require('../middleware/auth');
+const upload = require('../middleware/upload');
+const { uploadToCloudinary } = require('../utils/cloudinary');
 
 const buyerOnly = [authenticate, authorize('buyer')];
 
@@ -83,6 +86,25 @@ router.get('/orders', ...buyerOnly, async (req, res, next) => {
       .populate('crop', 'cropType images').populate('farmer', 'name mobile');
     const total = await Order.countDocuments(query);
     res.json({ success: true, data: { orders, total } });
+  } catch (error) { next(error); }
+});
+
+// PUT /api/buyer/profile
+router.put('/profile', authenticate, authorize('buyer'), upload.single('profilePhoto'), async (req, res, next) => {
+  try {
+    const { name, email, language, location } = req.body;
+    const user = await User.findById(req.user._id);
+    if (name) user.name = name;
+    if (email) user.email = email;
+    if (language) user.language = language;
+    if (location) user.location = typeof location === 'string' ? JSON.parse(location) : location;
+    
+    if (req.file) {
+      const img = await uploadToCloudinary(req.file.path, 'agritech/profiles');
+      user.profilePhoto = img.url;
+    }
+    await user.save();
+    res.json({ success: true, message: 'Profile updated', data: { user } });
   } catch (error) { next(error); }
 });
 

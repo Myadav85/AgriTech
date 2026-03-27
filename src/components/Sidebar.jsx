@@ -37,6 +37,13 @@ const SIDEBAR_ITEMS = {
     { icon: GiMedicines, label: 'Fertilizers', href: '/admin/fertilizers' },
     { icon: FiUsers, label: 'Users', href: '/admin/users' },
     { icon: FiShield, label: 'Settings', href: '/admin/settings' }
+  ],
+  seller: [
+    { icon: FiGrid, label: 'Dashboard', href: '/seller/dashboard' },
+    { icon: FiPackage, label: 'My Products', href: '/seller/products' },
+    { icon: FiPlus, label: 'Add Product', href: '/seller/add-product' },
+    { icon: FiUsers, label: 'Shop Profile', href: '/seller/shop-profile' },
+    { icon: FiSearch, label: 'Seed Store', href: '/marketplace' }
   ]
 }
 

@@ -54,7 +54,14 @@ const Navbar = ({ onMenuClick }) => {
     navigate('/login')
   }
 
-  const profilePath = user ? `/${user.role}/profile` : '/login'
+  const profileLinks = { 
+    farmer: '/farmer/profile', 
+    expert: '/farmer/profile', 
+    buyer: '/buyer/profile', 
+    seller: '/seller/shop-profile',
+    admin: '/admin/settings'
+  }
+  const profilePath = user ? (profileLinks[user.role] || '/') : '/login'
 
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 glass border-b border-white/20 dark:border-slate-700/50 h-16">

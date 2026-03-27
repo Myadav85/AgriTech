@@ -165,4 +165,27 @@ router.post('/consultations', ...farmerOnly, async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
+// PUT /api/farmer/profile
+router.put('/profile', authenticate, authorize('farmer', 'expert'), upload.single('profilePhoto'), async (req, res, next) => {
+  try {
+    const { name, email, language, location, specialization, experience, consultationFee, bankDetails } = req.body;
+    const user = await User.findById(req.user._id);
+    if (name) user.name = name;
+    if (email) user.email = email;
+    if (language) user.language = language;
+    if (location) user.location = typeof location === 'string' ? JSON.parse(location) : location;
+    if (specialization) user.specialization = specialization;
+    if (experience) user.experience = Number(experience);
+    if (consultationFee) user.consultationFee = Number(consultationFee);
+    if (bankDetails) user.bankDetails = typeof bankDetails === 'string' ? JSON.parse(bankDetails) : bankDetails;
+    
+    if (req.file) {
+      const img = await uploadToCloudinary(req.file.path, 'agritech/profiles');
+      user.profilePhoto = img.url;
+    }
+    await user.save();
+    res.json({ success: true, message: 'Profile updated', data: { user } });
+  } catch (error) { next(error); }
+});
+
 module.exports = router;
