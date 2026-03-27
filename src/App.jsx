@@ -36,6 +36,7 @@ const Checkout = lazy(() => import('./pages/fertilizer/Checkout'))
 const ExpertDashboard = lazy(() => import('./pages/expert/Dashboard'))
 const Consultations = lazy(() => import('./pages/expert/Consultations'))
 const ChatRoom = lazy(() => import('./pages/expert/ChatRoom'))
+const ExpertProfile = lazy(() => import('./pages/expert/Profile'))
 
 // Admin
 const AdminDashboard = lazy(() => import('./pages/admin/Dashboard'))
@@ -98,6 +99,7 @@ const App = () => {
           {/* Expert */}
           <Route path="/expert/dashboard" element={<ProtectedRoute roles={['expert']}><ExpertDashboard /></ProtectedRoute>} />
           <Route path="/expert/consultations" element={<ProtectedRoute roles={['expert']}><Consultations /></ProtectedRoute>} />
+          <Route path="/expert/profile" element={<ProtectedRoute roles={['expert']}><ExpertProfile /></ProtectedRoute>} />
           <Route path="/expert/chat/:roomId" element={<ProtectedRoute roles={['expert','farmer']}><ChatRoom /></ProtectedRoute>} />
 
           {/* Admin */}

@@ -4,7 +4,7 @@ import { useAuth } from '../../context/AuthContext'
 import api from '../../services/api'
 import Navbar from '../../components/Navbar'
 import Sidebar from '../../components/Sidebar'
-import { FiPackage, FiTrendingUp, FiActivity, FiCalendar } from 'react-icons/fi'
+import { FiPackage, FiTrendingUp, FiActivity, FiCalendar, FiVideo, FiMessageSquare } from 'react-icons/fi'
 import { GiPlantWatering, GiWheat } from 'react-icons/gi'
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
 
@@ -85,6 +85,36 @@ const FarmerDashboard = () => {
               </AreaChart>
             </ResponsiveContainer>
           </div>
+
+          {/* Upcoming Consultations Notification */}
+          {data?.upcomingConsultations?.length > 0 && (
+            <div className="mb-8 p-6 rounded-2xl bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-lg">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-xl font-bold flex items-center gap-2"><FiCalendar /> Upcoming Doctor Appointments</h2>
+                <Link to="/farmer/consult-expert" state={{ tab: 'history' }} className="text-xs font-bold bg-white/20 hover:bg-white/30 px-3 py-1.5 rounded-lg transition-all">View All Bookings</Link>
+              </div>
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {data.upcomingConsultations.map(c => (
+                  <div key={c._id} className="bg-white/10 backdrop-blur-sm rounded-xl p-4 border border-white/20">
+                    <div className="flex items-center gap-3 mb-3">
+                      <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center font-bold">{c.expert?.profilePhoto ? <img src={c.expert.profilePhoto} className="w-10 h-10 rounded-xl object-cover" /> : c.expert?.name?.[0]}</div>
+                      <div>
+                        <p className="font-bold">Dr. {c.expert?.name}</p>
+                        <p className="text-xs text-indigo-100">{c.expert?.specialization}</p>
+                      </div>
+                    </div>
+                    <div className="text-xs mb-3 space-y-1 text-indigo-50">
+                      <p>🕒 {new Date(c.scheduledAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</p>
+                      <p>💬 Mode: {c.mode}</p>
+                    </div>
+                    <Link to={`/expert/chat/${c.roomId}`} className="w-full py-2 bg-white text-indigo-600 rounded-lg text-sm font-bold flex items-center justify-center gap-2 hover:bg-gray-50 transition-all">
+                      {c.mode === 'video' || c.mode === 'both' ? <FiVideo /> : <FiMessageSquare />} Join Meeting
+                    </Link>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Recent Orders + Quick Links */}
           <div className="grid lg:grid-cols-2 gap-6">

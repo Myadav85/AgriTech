@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const passport = require('passport');
 const User = require('../models/User');
+const Consultation = require('../models/Consultation');
 const { generateAccessToken, generateRefreshToken, verifyRefreshToken } = require('../utils/jwt');
 const { generateOTP, storeOTP, verifyOTPFromStore, sendOTPviaSMS } = require('../utils/sms');
 const { authenticate } = require('../middleware/auth');
@@ -186,5 +187,24 @@ router.get('/google/callback',
     }
   }
 );
+
+// GET /api/auth/chat/room-details/:roomId
+router.get('/chat/room-details/:roomId', authenticate, async (req, res, next) => {
+  try {
+    const consultation = await Consultation.findOne({ roomId: req.params.roomId })
+      .populate('expert', 'name specialization profilePhoto')
+      .populate('farmer', 'name profilePhoto');
+      
+    if (!consultation) return res.status(404).json({ success: false, message: 'Room not found' });
+    
+    // Authorization check: only the specific farmer or expert can access
+    if (req.user._id.toString() !== consultation.farmer._id.toString() && 
+        req.user._id.toString() !== consultation.expert._id.toString()) {
+      return res.status(403).json({ success: false, message: 'Access denied to this room' });
+    }
+
+    res.json({ success: true, data: { consultation, agoraAppId: process.env.AGORA_APP_ID || 'dummy_app_id' } });
+  } catch (error) { next(error); }
+});
 
 module.exports = router;

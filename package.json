@@ -13,6 +13,7 @@
     "@emotion/styled": "^11.11.0",
     "@mui/icons-material": "^5.15.10",
     "@mui/material": "^5.15.10",
+    "agora-rtc-sdk-ng": "^4.24.3",
     "antd": "^5.14.1",
     "axios": "^1.6.7",
     "dayjs": "^1.11.10",

@@ -17,7 +17,7 @@ const consultationSchema = new mongoose.Schema({
   duration: { type: Number, default: 30 }, // minutes
   status: {
     type: String,
-    enum: ['pending', 'accepted', 'rejected', 'completed', 'cancelled'],
+    enum: ['pending', 'accepted', 'confirmed', 'ongoing', 'rejected', 'completed', 'cancelled'],
     default: 'pending'
   },
   rejectionReason: { type: String, default: '' },
@@ -31,7 +31,9 @@ const consultationSchema = new mongoose.Schema({
     uploadedAt: Date
   },
   fee: { type: Number, default: 0 },
-  paymentStatus: { type: String, enum: ['pending', 'paid', 'waived'], default: 'pending' },
+  paymentId: { type: String, default: '' },
+  paymentStatus: { type: String, enum: ['pending', 'paid', 'failed', 'refunded', 'waived'], default: 'pending' },
+  agoraToken: { type: String, default: '' },
   farmerRating: { type: Number, min: 1, max: 5 },
   farmerReview: { type: String, default: '' }
 }, { timestamps: true });

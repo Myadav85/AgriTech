@@ -29,7 +29,7 @@ const SIDEBAR_ITEMS = {
   expert: [
     { icon: FiGrid, label: 'Dashboard', href: '/expert/dashboard' },
     { icon: FiCalendar, label: 'Consultations', href: '/expert/consultations' },
-    { icon: FiActivity, label: 'Profile', href: '/farmer/profile' }
+    { icon: FiActivity, label: 'Profile', href: '/expert/profile' }
   ],
   admin: [
     { icon: FiGrid, label: 'Dashboard', href: '/admin/dashboard' },

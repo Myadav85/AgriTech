@@ -56,6 +56,12 @@ const userSchema = new mongoose.Schema({
   consultationFee: { type: Number, default: 0 },
   rating: { type: Number, default: 0, min: 0, max: 5 },
   totalRatings: { type: Number, default: 0 },
+  availability: {
+    workingDays: { type: [Number], default: [1, 2, 3, 4, 5, 6] },
+    startTime: { type: String, default: '09:00' },
+    endTime: { type: String, default: '17:00' },
+    slotDuration: { type: Number, default: 30 }
+  },
   // Seller (Dukandar) specific fields
   shopName: { type: String, default: '' },
   shopAddress: { type: String, default: '' },

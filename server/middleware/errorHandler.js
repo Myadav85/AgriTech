@@ -4,8 +4,8 @@ const errorHandler = (err, req, res, next) => {
 
   // Mongoose validation error
   if (err.name === 'ValidationError') {
-    const messages = Object.values(err.errors).map(e => e.message);
-    return res.status(400).json({ success: false, message: 'Validation failed', errors: messages });
+    const messages = Object.values(err.errors).map(e => e.message).join(', ');
+    return res.status(400).json({ success: false, message: messages });
   }
 
   // Mongoose duplicate key
