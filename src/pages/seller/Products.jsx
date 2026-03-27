@@ -121,7 +121,20 @@ const SellerProducts = () => {
                   {product.brand && <p className="seller-product-brand">{product.brand}</p>}
                   <p className="seller-product-desc">{product.description}</p>
                   <div className="seller-product-meta">
-                    <span className="seller-product-price">₹{product.price.toLocaleString('en-IN')}/{product.unit || 'kg'}</span>
+                    <span className="seller-product-price">
+                      ₹{product.price.toLocaleString('en-IN')}
+                    </span>
+                    <div className="seller-product-unit-info">
+                      <Package size={12} />
+                      <span>
+                        {product.unitValue 
+                          ? (product.unit === 'bori' ? `Bori (${product.unitValue} kg)` : product.unit === 'packet' ? `Packet (${product.unitValue} ${product.subUnit || 'kg'})` : `${product.unitValue} ${product.unit}`) 
+                          : (product.unit || 'kg')
+                        }
+                      </span>
+                    </div>
+                  </div>
+                  <div className="seller-product-stock-badge">
                     {stockBadge(product.stock)}
                   </div>
                 </div>

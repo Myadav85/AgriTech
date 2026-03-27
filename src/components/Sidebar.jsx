@@ -17,14 +17,14 @@ const SIDEBAR_ITEMS = {
     { icon: GiPlantWatering, label: 'Disease Detection', href: '/farmer/disease-detection' },
     { icon: FiClock, label: 'Disease History', href: '/farmer/disease-history' },
     { icon: FiMessageSquare, label: 'Consult Expert', href: '/farmer/consult-expert' },
-    { icon: GiMedicines, label: 'Marketplace', href: '/fertilizer' },
+    { icon: FiSearch, label: 'Marketplace', href: '/marketplace' },
     { icon: FiUsers, label: 'Profile', href: '/farmer/profile' }
   ],
   buyer: [
     { icon: FiGrid, label: 'Dashboard', href: '/buyer/dashboard' },
     { icon: FiSearch, label: 'Browse Crops', href: '/buyer/browse' },
     { icon: FiPackage, label: 'My Orders', href: '/buyer/orders' },
-    { icon: FiShoppingCart, label: 'Marketplace', href: '/fertilizer' }
+    { icon: FiSearch, label: 'Marketplace', href: '/marketplace' }
   ],
   expert: [
     { icon: FiGrid, label: 'Dashboard', href: '/expert/dashboard' },

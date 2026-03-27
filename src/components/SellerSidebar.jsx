@@ -26,10 +26,7 @@ const SellerSidebar = () => {
       {/* Shop Header */}
       <div className="seller-sidebar-header">
         <div className="seller-shop-logo">
-          {user?.shopLogo
-            ? <img src={user.shopLogo} alt="Shop Logo" />
-            : <span>{(user?.shopName || user?.name || 'S')[0].toUpperCase()}</span>
-          }
+          <span>{(user?.shopName || user?.name || 'S')[0].toUpperCase()}</span>
         </div>
         <div className="seller-shop-info">
           <h3>{user?.shopName || 'My Shop'}</h3>

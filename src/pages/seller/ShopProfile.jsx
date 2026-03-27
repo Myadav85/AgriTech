@@ -13,7 +13,6 @@ const ShopProfile = () => {
   const [bannerFile, setBannerFile] = useState(null)
   const [logoFile, setLogoFile] = useState(null)
   const [bannerPreview, setBannerPreview] = useState('')
-  const [logoPreview, setLogoPreview] = useState('')
   const [profile, setProfile] = useState(null)
 
   useEffect(() => {
@@ -28,7 +27,6 @@ const ShopProfile = () => {
           shopContact: s.shopContact || ''
         })
         if (s.shopBanner) setBannerPreview(s.shopBanner)
-        if (s.shopLogo) setLogoPreview(s.shopLogo)
       })
       .catch(() => toast.error('Could not load profile'))
       .finally(() => setFetching(false))
@@ -51,12 +49,7 @@ const ShopProfile = () => {
     setBannerPreview(URL.createObjectURL(f))
   }
 
-  const handleLogo = e => {
-    const f = e.target.files[0]
-    if (!f) return
-    setLogoFile(f)
-    setLogoPreview(URL.createObjectURL(f))
-  }
+
 
   const handleSubmit = async e => {
     e.preventDefault()
@@ -65,7 +58,6 @@ const ShopProfile = () => {
       const fd = new FormData()
       Object.entries(form).forEach(([k, v]) => fd.append(k, v))
       if (bannerFile) fd.append('shopBanner', bannerFile)
-      if (logoFile) fd.append('shopLogo', logoFile)
       const { data } = await updateShopProfile(fd)
       updateUser(data.data.seller)
       toast.success('Shop profile updated! 🏪')
@@ -106,20 +98,6 @@ const ShopProfile = () => {
                   <input type="file" accept="image/*" onChange={handleBanner} hidden />
                 </label>
               </div>
-
-              <div className="seller-logo-area">
-                <div className="seller-logo-preview">
-                  {logoPreview
-                    ? <img src={logoPreview} alt="Shop Logo" />
-                    : <div className="seller-logo-placeholder">{form.shopName?.[0]?.toUpperCase() || <Store size={24} />}</div>
-                  }
-                </div>
-                <label className="seller-logo-upload-btn">
-                  <Upload size={13} /> Logo
-                  <input type="file" accept="image/*" onChange={handleLogo} hidden />
-                </label>
-                <small>Square image recommended</small>
-              </div>
             </div>
           </div>
 
@@ -142,8 +120,8 @@ const ShopProfile = () => {
                 rows={2} placeholder="Full address of your shop..." />
             </div>
             <div className="seller-form-group">
-              <label><Phone size={13} /> Contact Number</label>
-              <input name="shopContact" value={form.shopContact} onChange={handleChange} placeholder="Shop phone/WhatsApp number" />
+              <label><Phone size={13} /> Contact / WhatsApp Number</label>
+              <input name="shopContact" value={form.shopContact} onChange={handleChange} placeholder="10-digit Mobile / WhatsApp Number" />
             </div>
           </div>
 

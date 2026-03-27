@@ -13,7 +13,7 @@ cloudinary.config({
   api_secret: process.env.CLOUDINARY_API_SECRET
 });
 
-const { validateProductImage } = require('../utils/aiValidator');
+const { validateProductImage, validateShopImage } = require('../utils/aiValidator');
 
 const uploadToCloudinary = async (filePath) => {
   const result = await cloudinary.uploader.upload(filePath, { folder: 'agritech/shop-products' });
@@ -63,7 +63,7 @@ router.get('/products', authenticate, authorize('seller'), async (req, res, next
 // POST /api/seller/products — Add product
 router.post('/products', authenticate, authorize('seller'), upload.array('images', 5), async (req, res, next) => {
   try {
-    const { name, category, price, stock, unit, description, brand, tags, discount } = req.body;
+    const { name, category, price, stock, unit, unitValue, subUnit, description, brand, tags, discount } = req.body;
     if (!name || !category || !price || stock === undefined || !description) {
       return res.status(400).json({ success: false, message: 'name, category, price, stock, description are required' });
     }
@@ -71,7 +71,15 @@ router.post('/products', authenticate, authorize('seller'), upload.array('images
     // AI IMAGE VALIDATION (OpenRouter)
     if (req.files && req.files.length > 0) {
       for (const file of req.files) {
-        const aiResult = await validateProductImage(file.path, category, name);
+        const aiResult = await validateProductImage(
+          file.path, 
+          category, 
+          name, 
+          brand, 
+          { unit, unitValue, subUnit }, 
+          description, 
+          tags
+        );
         if (!aiResult.isValid) {
           req.files.forEach(f => fs.existsSync(f.path) && fs.unlinkSync(f.path));
           return res.status(400).json({ 
@@ -88,7 +96,7 @@ router.post('/products', authenticate, authorize('seller'), upload.array('images
     }
     const product = await ShopProduct.create({
       seller: req.user._id, name, category, price: Number(price),
-      stock: Number(stock), unit, description, brand, images,
+      stock: Number(stock), unit, unitValue, subUnit, description, brand, images,
       discount: Number(discount) || 0,
       tags: tags ? (Array.isArray(tags) ? tags : tags.split(',').map(t => t.trim())) : []
     });
@@ -102,19 +110,61 @@ router.put('/products/:id', authenticate, authorize('seller'), upload.array('ima
     const product = await ShopProduct.findOne({ _id: req.params.id, seller: req.user._id });
     if (!product) return res.status(404).json({ success: false, message: 'Product not found' });
 
-    const { name, category, price, stock, unit, description, brand, tags, discount } = req.body;
+    const { name, category, price, stock, unit, unitValue, subUnit, description, brand, tags, discount } = req.body;
 
     // AI IMAGE VALIDATION for new uploads
     if (req.files && req.files.length > 0) {
       const targetCategory = category || product.category;
       const targetName = name || product.name;
+      const targetBrand = brand || product.brand;
+      const targetUnitInfo = { 
+        unit: unit || product.unit, 
+        unitValue: unitValue || product.unitValue, 
+        subUnit: subUnit || product.subUnit 
+      };
+      const targetDesc = description || product.description;
+      const targetTags = tags || product.tags;
+
+      // Validate new uploads
       for (const file of req.files) {
-        const aiResult = await validateProductImage(file.path, targetCategory, targetName);
+        const aiResult = await validateProductImage(
+          file.path, 
+          targetCategory, 
+          targetName, 
+          targetBrand, 
+          targetUnitInfo, 
+          targetDesc, 
+          targetTags
+        );
         if (!aiResult.isValid) {
           req.files.forEach(f => fs.existsSync(f.path) && fs.unlinkSync(f.path));
           return res.status(400).json({ 
             success: false, 
             message: `AI Validation Failed: ${aiResult.reason}` 
+          });
+        }
+      }
+    } else {
+      // Re-validate existing image if important fields changed
+      const fieldsChanged = name || category || brand || unit || unitValue || subUnit || description || tags;
+      if (fieldsChanged && product.images && product.images.length > 0) {
+        const aiResult = await validateProductImage(
+          product.images[0].url,
+          category || product.category,
+          name || product.name,
+          brand || product.brand,
+          { 
+            unit: unit || product.unit, 
+            unitValue: unitValue || product.unitValue, 
+            subUnit: subUnit || product.subUnit 
+          },
+          description || product.description,
+          tags || product.tags
+        );
+        if (!aiResult.isValid) {
+          return res.status(400).json({ 
+            success: false, 
+            message: `AI Validation Failed (Existing Image): ${aiResult.reason}` 
           });
         }
       }
@@ -125,6 +175,8 @@ router.put('/products/:id', authenticate, authorize('seller'), upload.array('ima
     if (price !== undefined) product.price = Number(price);
     if (stock !== undefined) product.stock = Number(stock);
     if (unit) product.unit = unit;
+    if (unitValue !== undefined) product.unitValue = Number(unitValue);
+    if (subUnit) product.subUnit = subUnit;
     if (description) product.description = description;
     if (brand !== undefined) product.brand = brand;
     if (discount !== undefined) product.discount = Number(discount);
@@ -158,23 +210,35 @@ router.get('/profile', authenticate, authorize('seller'), async (req, res) => {
 
 // PUT /api/seller/profile — Update shop profile
 router.put('/profile', authenticate, authorize('seller'), upload.fields([
-  { name: 'shopBanner', maxCount: 1 },
-  { name: 'shopLogo', maxCount: 1 }
+  { name: 'shopBanner', maxCount: 1 }
 ]), async (req, res, next) => {
   try {
     const { shopName, shopAddress, shopContact, name } = req.body;
     const seller = req.user;
-    if (shopName) seller.shopName = shopName;
-    if (shopAddress) seller.shopAddress = shopAddress;
-    if (shopContact) seller.shopContact = shopContact;
-    if (name) seller.name = name;
-    if (req.files?.shopBanner?.[0]) {
-      const img = await uploadToCloudinary(req.files.shopBanner[0].path);
-      seller.shopBanner = img.url;
+
+    // MANDATORY FIELD CHECK
+    if (!shopName || !shopAddress || !shopContact || !name) {
+      return res.status(400).json({ success: false, message: 'All shop details (Name, Address, Contact, Your Name) are mandatory.' });
     }
-    if (req.files?.shopLogo?.[0]) {
-      const img = await uploadToCloudinary(req.files.shopLogo[0].path);
-      seller.shopLogo = img.url;
+
+    // Ensure Banner and Logo also exist (either new or existing)
+    if (!req.files?.shopBanner?.[0] && !seller.shopBanner) {
+      return res.status(400).json({ success: false, message: 'Shop Banner is mandatory.' });
+    }
+
+    seller.shopName = shopName;
+    seller.shopAddress = shopAddress;
+    seller.shopContact = shopContact;
+    seller.name = name;
+    if (req.files?.shopBanner?.[0]) {
+      const bannerFile = req.files.shopBanner[0];
+      const aiResult = await validateShopImage(bannerFile.path, 'Banner', shopName || seller.shopName, shopAddress || seller.shopAddress, shopContact || seller.shopContact, name || seller.name);
+      if (!aiResult.isValid) {
+        fs.unlinkSync(bannerFile.path);
+        return res.status(400).json({ success: false, message: `Banner AI Check Failed: ${aiResult.reason}` });
+      }
+      const img = await uploadToCloudinary(bannerFile.path);
+      seller.shopBanner = img.url;
     }
     await seller.save();
     res.json({ success: true, message: 'Profile updated', data: { seller } });

@@ -6,7 +6,16 @@ import { Save, Upload, X, Package, ArrowLeft } from 'lucide-react'
 import toast from 'react-hot-toast'
 
 const CATEGORIES = ['seed', 'fertilizer', 'pesticide', 'herbicide', 'equipment', 'other']
-const UNITS = ['kg', 'gram', 'litre', 'ml', 'packet', 'bag', 'piece', 'set']
+const UNITS = ['kg', 'gram', 'litre', 'ml', 'packet', 'bori', 'piece', 'set']
+
+const CATEGORY_UNITS = {
+  seed: ['kg', 'gram', 'packet', 'bori'],
+  fertilizer: ['kg', 'bori', 'packet', 'litre', 'ml'],
+  pesticide: ['litre', 'ml', 'gram', 'packet'],
+  herbicide: ['litre', 'ml', 'gram', 'packet'],
+  equipment: ['piece', 'set'],
+  other: UNITS
+}
 
 const AddProduct = () => {
   const navigate = useNavigate()
@@ -18,7 +27,8 @@ const AddProduct = () => {
   const [existingImages, setExistingImages] = useState([])
   const [form, setForm] = useState({
     name: '', category: 'seed', price: '', stock: '', unit: 'kg',
-    description: '', brand: '', discount: '', tags: ''
+    description: '', brand: '', discount: '', tags: '',
+    unitValue: '', subUnit: 'kg'
   })
   const [files, setFiles] = useState([])
 
@@ -33,7 +43,8 @@ const AddProduct = () => {
           setForm({
             name: p.name, category: p.category, price: p.price, stock: p.stock,
             unit: p.unit || 'kg', description: p.description, brand: p.brand || '',
-            discount: p.discount || '', tags: (p.tags || []).join(', ')
+            discount: p.discount || '', tags: (p.tags || []).join(', '),
+            unitValue: p.unitValue || '', subUnit: p.subUnit || 'kg'
           })
           setExistingImages(p.images || [])
         }
@@ -49,9 +60,15 @@ const AddProduct = () => {
     if (name === 'price') {
       if (value !== '' && !/^\d*\.?\d*$/.test(value)) return
     }
-    // Numeric validation for stock and discount (digits only)
-    if (name === 'stock' || name === 'discount') {
+    // Numeric validation for stock, discount, and unitValue (digits only)
+    if (name === 'stock' || name === 'discount' || name === 'unitValue') {
       if (value !== '' && !/^\d*$/.test(value)) return
+      if (name === 'discount' && value !== '' && parseInt(value) > 100) return
+    }
+    if (name === 'category') {
+      const validUnits = CATEGORY_UNITS[value] || UNITS
+      setForm(prev => ({ ...prev, category: value, unit: validUnits[0] }))
+      return
     }
     setForm(prev => ({ ...prev, [name]: value }))
   }
@@ -136,9 +153,35 @@ const AddProduct = () => {
               <div className="seller-form-group">
                 <label>Unit</label>
                 <select name="unit" value={form.unit} onChange={handleChange}>
-                  {UNITS.map(u => <option key={u} value={u}>{u}</option>)}
+                  {(CATEGORY_UNITS[form.category] || UNITS).map(u => <option key={u} value={u}>{u}</option>)}
                 </select>
               </div>
+              
+              {/* Dynamic Unit Value (Size/Weight) */}
+              {form.unit !== 'set' && form.unit !== 'piece' && (
+                <div className="seller-form-group">
+                  <label>
+                    {form.unit === 'bori' ? 'Bori Weight (kg)' : 
+                     form.unit === 'packet' ? 'Packet Size' : 
+                     `Measure (${form.unit})`}
+                  </label>
+                  <div className="flex gap-2">
+                    <input 
+                      name="unitValue" 
+                      value={form.unitValue} 
+                      onChange={handleChange} 
+                      placeholder="e.g. 50" 
+                      className="w-20"
+                    />
+                    {form.unit === 'packet' && (
+                      <select name="subUnit" value={form.subUnit} onChange={handleChange} className="w-24">
+                        <option value="kg">kg</option>
+                        <option value="gram">gram</option>
+                      </select>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="seller-form-row">

@@ -70,16 +70,15 @@ const MarketplaceDetail = () => {
             {product.brand && <p className="mkt-detail-brand">by {product.brand}</p>}
 
             <div className="mkt-detail-price-row">
-              {discountedPrice ? (
-                <>
-                  <span className="mkt-detail-price">₹{discountedPrice.toFixed(2)}</span>
-                  <span className="mkt-detail-original-price">₹{product.price}</span>
-                  <span className="mkt-detail-savings">Save {product.discount}%</span>
-                </>
-              ) : (
+              <div className="mkt-detail-price-row">
                 <span className="mkt-detail-price">₹{product.price.toLocaleString('en-IN')}</span>
-              )}
-              <span className="mkt-detail-unit">per {product.unit || 'kg'}</span>
+                <span className="mkt-detail-unit">
+                  ({product.unitValue 
+                    ? (product.unit === 'bori' ? `Bori (${product.unitValue} kg)` : product.unit === 'packet' ? `Packet (${product.unitValue} ${product.subUnit || 'kg'})` : `${product.unitValue} ${product.unit}`)
+                    : (product.unit || 'kg')
+                  })
+                </span>
+              </div>
             </div>
 
             {/* Stock */}
@@ -88,7 +87,7 @@ const MarketplaceDetail = () => {
                 ? <><AlertTriangle size={15} /> Out of Stock</>
                 : product.stock <= 10
                   ? <><AlertTriangle size={15} /> Low Stock — only {product.stock} left</>
-                  : <><CheckCircle size={15} /> In Stock ({product.stock} {product.unit || 'units'} available)</>
+                  : <><CheckCircle size={15} /> In Stock ({product.stock} {product.unitValue ? (product.unit === 'bori' ? 'bori' : product.unit === 'packet' ? 'packets' : product.unit) : (product.unit || 'units')} available)</>
               }
             </div>
 
@@ -107,19 +106,19 @@ const MarketplaceDetail = () => {
             {product.seller && (
               <div className="mkt-detail-seller">
                 <h3><Store size={15} /> Sold By</h3>
-                <div className="mkt-detail-seller-card">
-                  {product.seller.shopLogo
-                    ? <img src={product.seller.shopLogo} alt="Shop" className="mkt-seller-logo" />
-                    : <div className="mkt-shop-avatar mkt-shop-avatar--lg">{(product.seller.shopName || product.seller.name || 'S')[0]}</div>
-                  }
-                  <div>
-                    <h4>{product.seller.shopName || product.seller.name}</h4>
-                    {product.seller.shopAddress && (
-                      <p><MapPin size={12} /> {product.seller.shopAddress}</p>
-                    )}
-                    {product.seller.shopContact && (
-                      <p><Phone size={12} /> {product.seller.shopContact}</p>
-                    )}
+                <div className="mkt-detail-shop-info">
+                  <span className="mkt-detail-shop-name">{product.seller.shopName || product.seller.name}</span>
+                  <div className="mkt-detail-shop-meta">
+                    <span className="mkt-detail-shop-loc"><MapPin size={12} /> {product.seller.shopAddress || 'Rural Area'}</span>
+                    <a 
+                      href={`https://wa.me/91${product.seller.shopContact}`} 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      className="mkt-detail-shop-contact"
+                      style={{ color: '#25D366', textDecoration: 'none', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '4px' }}
+                    >
+                      <Phone size={12} /> {product.seller.shopContact} (WhatsApp)
+                    </a>
                   </div>
                 </div>
               </div>

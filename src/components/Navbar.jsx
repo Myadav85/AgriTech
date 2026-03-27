@@ -12,15 +12,15 @@ const NAV_LINKS = {
     { label: 'My Crops', href: '/farmer/my-crops' },
     { label: 'Disease Detection', href: '/farmer/disease-detection' },
     { label: 'Consult Expert', href: '/farmer/consult-expert' },
-    { label: 'Marketplace', href: '/fertilizer' },
-    { label: '🌾 Seed Store', href: '/marketplace' }
+
+    { label: 'Marketplace', href: '/marketplace' }
   ],
   buyer: [
     { label: 'Dashboard', href: '/buyer/dashboard' },
     { label: 'Browse Crops', href: '/buyer/browse' },
     { label: 'My Orders', href: '/buyer/orders' },
-    { label: 'Marketplace', href: '/fertilizer' },
-    { label: '🌾 Seed Store', href: '/marketplace' }
+
+    { label: 'Marketplace', href: '/marketplace' }
   ],
   expert: [
     { label: 'Dashboard', href: '/expert/dashboard' },

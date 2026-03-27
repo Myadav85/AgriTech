@@ -4,14 +4,14 @@ import { useAuth } from '../context/AuthContext'
 import Navbar from '../components/Navbar'
 import MSPTicker from '../components/MSPTicker'
 import { FiArrowRight, FiStar, FiShield, FiZap, FiUsers } from 'react-icons/fi'
-import { GiPlantWatering, GiMedicines, GiWheat, GiFarmer } from 'react-icons/gi'
+import { GiPlantWatering, GiWheat, GiFarmer } from 'react-icons/gi'
 import { MdRecordVoiceOver } from 'react-icons/md'
 
 const QUICK_ACTIONS = [
   { icon: GiWheat, label: 'Sell Crop', desc: 'List your harvest at best MSP prices', href: '/farmer/sell-crop', color: 'from-green-500 to-primary-600', roles: ['farmer'] },
   { icon: GiPlantWatering, label: 'Disease Detection', desc: 'AI-powered plant disease detection', href: '/farmer/disease-detection', color: 'from-emerald-500 to-teal-600', roles: ['farmer'] },
   { icon: MdRecordVoiceOver, label: 'Consult Expert', desc: 'Chat/video with agricultural experts', href: '/farmer/consult-expert', color: 'from-blue-500 to-indigo-600', roles: ['farmer', 'buyer'] },
-  { icon: GiMedicines, label: 'Buy Fertilizers', desc: 'Get inputs at government prices', href: '/fertilizer', color: 'from-orange-500 to-earth-600', roles: ['farmer', 'buyer'] },
+
   { icon: GiWheat, label: 'Browse Crops', desc: 'Buy fresh crops from verified farmers', href: '/buyer/browse', color: 'from-green-400 to-primary-500', roles: ['buyer'] },
 ]
 
