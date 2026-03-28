@@ -57,6 +57,10 @@ const ShopProfile = lazy(() => import('./pages/seller/ShopProfile'))
 const MarketplaceList = lazy(() => import('./pages/marketplace/MarketplaceList'))
 const MarketplaceDetail = lazy(() => import('./pages/marketplace/MarketplaceDetail'))
 
+// Shorts
+const ShortsFeed = lazy(() => import('./pages/shorts/ShortsFeed'))
+const CreatorChannel = lazy(() => import('./pages/shorts/CreatorChannel'))
+
 const App = () => {
   return (
     <BrowserRouter>
@@ -119,6 +123,10 @@ const App = () => {
           {/* Marketplace — all logged-in roles */}
           <Route path="/marketplace" element={<ProtectedRoute roles={['farmer','buyer','expert','admin','seller']}><MarketplaceList /></ProtectedRoute>} />
           <Route path="/marketplace/:id" element={<ProtectedRoute roles={['farmer','buyer','expert','admin','seller']}><MarketplaceDetail /></ProtectedRoute>} />
+
+          {/* AgriShorts */}
+          <Route path="/shorts" element={<ProtectedRoute roles={['farmer','buyer','expert','admin','seller']}><ShortsFeed /></ProtectedRoute>} />
+          <Route path="/shorts/channel/:userId" element={<ProtectedRoute roles={['farmer','buyer','expert','admin','seller']}><CreatorChannel /></ProtectedRoute>} />
         </Routes>
       </Suspense>
     </BrowserRouter>
