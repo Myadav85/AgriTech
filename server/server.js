@@ -1,19 +1,18 @@
 require('dotenv').config();
 const express = require('express');
-const mongoose = require('mongoose');
 const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
 const { createServer } = require('http');
 const { Server } = require('socket.io');
-const rateLimit = require('express-rate-limit');
 const session = require('express-session');
 const { MongoStore } = require('connect-mongo');
 const cookieParser = require('cookie-parser');
 const passport = require('./utils/passport');
 const express_passport = require('passport');
+const mongoose = require('mongoose');
 
-
+const connectDB = require('./config/db');
 const authRoutes = require('./routes/auth');
 const farmerRoutes = require('./routes/farmer');
 const buyerRoutes = require('./routes/buyer');
@@ -21,8 +20,10 @@ const fertilizerRoutes = require('./routes/fertilizer');
 const expertRoutes = require('./routes/expert');
 const adminRoutes = require('./routes/admin');
 const sellerRoutes = require('./routes/seller');
-const errorHandler = require('./middleware/errorHandler');
+const { errorHandler } = require('./middleware/errorHandler');
+const { apiLimiter } = require('./middleware/rateLimiter');
 const { setupChatHandlers } = require('./socket/chatHandler');
+const logger = require('./utils/logger');
 
 const app = express();
 const httpServer = createServer(app);
@@ -34,13 +35,6 @@ const io = new Server(httpServer, {
     methods: ['GET', 'POST'],
     credentials: true
   }
-});
-
-// Rate limiting
-const limiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 200,
-  message: { success: false, message: 'Too many requests, please try again later.' }
 });
 
 // Security middleware
@@ -60,7 +54,7 @@ app.use(cors({
 // Body parsing
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
-app.use(morgan('dev'));
+app.use(morgan('dev', { stream: logger.stream }));
 app.use(cookieParser());
 app.use(session({
   secret: process.env.SESSION_SECRET || 'agritech_session_secret',
@@ -68,44 +62,44 @@ app.use(session({
   saveUninitialized: false,
   store: MongoStore.create({
     mongoUrl: process.env.MONGODB_URI,
-    ttl: 14 * 24 * 60 * 60 // 14 days
+    ttl: 14 * 24 * 60 * 60
   }),
   cookie: {
     secure: process.env.NODE_ENV === 'production',
     httpOnly: true,
-    maxAge: 24 * 60 * 60 * 1000 // 24 hours
+    maxAge: 24 * 60 * 60 * 1000
   }
 }));
 app.use(express_passport.initialize());
 app.use(express_passport.session());
-app.use('/api', limiter);
-
-// MongoDB Connection
-const connectDB = async () => {
-  try {
-    const conn = await mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/agritech');
-    console.log(`✅ MongoDB Connected: ${conn.connection.host}`);
-  } catch (error) {
-    console.error('❌ MongoDB connection error:', error.message);
-    process.exit(1);
-  }
-};
+app.use('/api', apiLimiter);
 
 // Make io accessible to routes
 app.set('io', io);
 
 // Routes
-app.use('/api/auth', authRoutes);
-app.use('/api/farmer', farmerRoutes);
-app.use('/api/buyer', buyerRoutes);
+app.use('/api/auth',        authRoutes);
+app.use('/api/farmer',      farmerRoutes);
+app.use('/api/buyer',       buyerRoutes);
 app.use('/api/fertilizers', fertilizerRoutes);
-app.use('/api/expert', expertRoutes);
-app.use('/api/admin', adminRoutes);
-app.use('/api/seller', sellerRoutes);
+app.use('/api/expert',      expertRoutes);
+app.use('/api/admin',       adminRoutes);
+app.use('/api/seller',      sellerRoutes);
 
-// Health check
+// Enhanced health check — includes DB connection status
 app.get('/api/health', (req, res) => {
-  res.json({ success: true, message: '🌾 AgriTech API is running!', timestamp: new Date() });
+  const dbState = mongoose.connection.readyState;
+  const dbStatus = ['disconnected', 'connected', 'connecting', 'disconnecting'][dbState] || 'unknown';
+  res.json({
+    success: true,
+    message: '🌾 AgriTech API is running!',
+    data: {
+      status: 'ok',
+      db: dbStatus,
+      uptime: Math.floor(process.uptime()),
+      timestamp: new Date().toISOString()
+    }
+  });
 });
 
 // Socket.io handlers
@@ -123,8 +117,8 @@ app.use(errorHandler);
 const PORT = process.env.PORT || 5000;
 connectDB().then(() => {
   httpServer.listen(PORT, () => {
-    console.log(`🚀 AgriTech Server running on port ${PORT}`);
-    console.log(`📡 Socket.io ready for real-time connections`);
+    logger.info(`🚀 AgriTech Server running on port ${PORT}`);
+    logger.info(`📡 Socket.io ready for real-time connections`);
   });
 });
 
