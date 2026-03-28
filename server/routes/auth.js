@@ -6,6 +6,7 @@ const Consultation = require('../models/Consultation');
 const { generateAccessToken, generateRefreshToken, verifyRefreshToken } = require('../utils/jwt');
 const { generateOTP, storeOTP, verifyOTPFromStore, sendOTPviaSMS } = require('../utils/sms');
 const { authenticate } = require('../middleware/auth');
+const { generateAgoraToken } = require('../utils/agora');
 
 const cookieOptions = {
   httpOnly: true,
@@ -211,6 +212,11 @@ router.get('/chat/room-details/:roomId', authenticate, async (req, res, next) =>
     if (req.user._id.toString() !== consultation.farmer._id.toString() && 
         req.user._id.toString() !== consultation.expert._id.toString()) {
       return res.status(403).json({ success: false, message: 'Access denied to this room' });
+    }
+
+    // Generate a fresh token because the one in DB might be expired or dummy
+    if (consultation.mode === 'video' || consultation.mode === 'both') {
+      consultation.agoraToken = generateAgoraToken(consultation.roomId);
     }
 
     res.json({ success: true, data: { consultation, agoraAppId: process.env.AGORA_APP_ID || 'dummy_app_id' } });

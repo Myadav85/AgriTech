@@ -21,6 +21,7 @@ const fertilizerRoutes = require('./routes/fertilizer');
 const expertRoutes = require('./routes/expert');
 const adminRoutes = require('./routes/admin');
 const sellerRoutes = require('./routes/seller');
+const shortsRoutes = require('./routes/shorts');
 const errorHandler = require('./middleware/errorHandler');
 const { setupChatHandlers } = require('./socket/chatHandler');
 
@@ -58,8 +59,8 @@ app.use(cors({
 }));
 
 // Body parsing
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(express.json({ limit: '50mb' }));
+app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 app.use(morgan('dev'));
 app.use(cookieParser());
 app.use(session({
@@ -102,6 +103,7 @@ app.use('/api/fertilizers', fertilizerRoutes);
 app.use('/api/expert', expertRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/seller', sellerRoutes);
+app.use('/api/shorts', shortsRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {
