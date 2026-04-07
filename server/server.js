@@ -22,7 +22,7 @@ const expertRoutes = require('./routes/expert');
 const adminRoutes = require('./routes/admin');
 const sellerRoutes = require('./routes/seller');
 const shortsRoutes = require('./routes/shorts');
-const errorHandler = require('./middleware/errorHandler');
+const { errorHandler } = require('./middleware/errorHandler');
 const { setupChatHandlers } = require('./socket/chatHandler');
 
 const app = express();
