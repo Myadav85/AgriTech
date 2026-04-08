@@ -105,6 +105,11 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/seller', sellerRoutes);
 app.use('/api/shorts', shortsRoutes);
 
+// Root health check (for Render uptime pings)
+app.get('/', (req, res) => {
+  res.json({ success: true, message: '🌾 AgriTech API is running!', timestamp: new Date() });
+});
+
 // Health check
 app.get('/api/health', (req, res) => {
   res.json({ success: true, message: '🌾 AgriTech API is running!', timestamp: new Date() });
