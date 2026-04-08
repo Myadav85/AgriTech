@@ -1,9 +1,10 @@
 const { generateAccessToken, generateRefreshToken } = require('../utils/jwt');
 
+const isProd = process.env.NODE_ENV === 'production';
 const COOKIE_BASE = {
   httpOnly: true,
-  secure: process.env.NODE_ENV === 'production',
-  sameSite: 'lax'
+  secure: isProd,
+  sameSite: isProd ? 'none' : 'lax'   // 'none' for cross-domain (Vercel + Render)
 };
 
 const ACCESS_COOKIE_OPTIONS  = { ...COOKIE_BASE, maxAge: 15 * 60 * 1000 };
