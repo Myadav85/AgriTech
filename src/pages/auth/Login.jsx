@@ -636,7 +636,7 @@ export default function Login() {
             <button
               className="google-btn"
               style={{ marginTop: 16 }}
-              onClick={() => { window.location.href = `/api/auth/google?role=${selectedRole}` }}
+              onClick={() => { window.location.href = `${import.meta.env.VITE_API_URL || 'http://localhost:5000/api'}/auth/google?role=${selectedRole}` }}
             >
               <GoogleIcon />
               Continue with Google as {selectedRoleData?.label}

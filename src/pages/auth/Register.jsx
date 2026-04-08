@@ -583,7 +583,7 @@ export default function Register() {
 
                 <button className="google-btn" onClick={() => {
                   if (!form.role) return toast.error('Please select a role first')
-                  window.location.href = `/api/auth/google?role=${form.role}`
+                  window.location.href = `${import.meta.env.VITE_API_URL || 'http://localhost:5000/api'}/auth/google?role=${form.role}`
                 }}>
                   <GoogleIcon />
                   {form.role ? `Sign up as ${selectedRole?.label} with Google` : 'Continue with Google'}
