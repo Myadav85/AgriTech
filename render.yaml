@@ -1,37 +1,4 @@
 services:
-  # ─── BACKEND (Node/Express API) ───────────────────────────────────────────
-  - type: web
-    name: agritech-backend
-    runtime: node
-    rootDir: server
-    buildCommand: npm install
-    startCommand: node server.js
-    envVars:
-      - key: NODE_ENV
-        value: production
-      - key: PORT
-        value: 5000
-      - key: MONGODB_URI
-        sync: false          # Set this in Render Dashboard → Environment
-      - key: JWT_SECRET
-        sync: false
-      - key: JWT_REFRESH_SECRET
-        sync: false
-      - key: SESSION_SECRET
-        sync: false
-      - key: FRONTEND_URL
-        value: https://agritech-frontend.onrender.com
-      - key: GOOGLE_CLIENT_ID
-        sync: false
-      - key: GOOGLE_CLIENT_SECRET
-        sync: false
-      - key: CLOUDINARY_CLOUD_NAME
-        sync: false
-      - key: CLOUDINARY_API_KEY
-        sync: false
-      - key: CLOUDINARY_API_SECRET
-        sync: false
-
   # ─── FRONTEND (React/Vite Static Site) ────────────────────────────────────
   - type: web
     name: agritech-frontend
