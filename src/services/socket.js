@@ -3,8 +3,8 @@ import { io } from 'socket.io-client'
 let socket = null
 
 export const initSocket = (userId) => {
-  if (socket?.connected) return socket
-  socket = io('/', { auth: { userId }, transports: ['websocket', 'polling'], reconnection: true, reconnectionAttempts: 5 })
+  if (socket) return socket
+  socket = io(import.meta.env.VITE_API_URL || '/', { auth: { userId }, transports: ['websocket', 'polling'], reconnection: true, reconnectionAttempts: 5 })
   socket.on('connect', () => console.log('🔌 Socket connected'))
   socket.on('disconnect', () => console.log('🔌 Socket disconnected'))
   socket.emit('user:join', userId)

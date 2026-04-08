@@ -7,6 +7,7 @@ const { generateAccessToken, generateRefreshToken, verifyRefreshToken } = requir
 const { generateOTP, storeOTP, verifyOTPFromStore, sendOTPviaSMS } = require('../utils/sms');
 const { authenticate } = require('../middleware/auth');
 const { registerValidation, loginValidation, validate } = require('../middleware/validator');
+const { generateAgoraToken } = require('../utils/agora');
 
 const cookieOptions = {
   httpOnly: true,
@@ -35,10 +36,10 @@ router.post('/register', registerValidation, validate, async (req, res, next) =>
     const hashedPassword = await User.hashPassword(password);
 
     // 2. Create User Instance (Memory only)
-    const user = new User({ 
-      name, mobile, email, 
-      password: hashedPassword, 
-      role, location, language 
+    const user = new User({
+      name, mobile, email,
+      password: hashedPassword,
+      role, location, language
     });
 
     // 3. Generate Tokens (Instance has _id)
@@ -52,10 +53,10 @@ router.post('/register', registerValidation, validate, async (req, res, next) =>
     res.cookie('accessToken', accessToken, accessCookieOptions);
     res.cookie('refreshToken', refreshToken, cookieOptions);
 
-    res.status(201).json({ 
-      success: true, 
-      message: 'Registration successful', 
-      data: { user, accessToken, refreshToken } 
+    res.status(201).json({
+      success: true,
+      message: 'Registration successful',
+      data: { user, accessToken, refreshToken }
     });
   } catch (error) { next(error); }
 });
@@ -128,10 +129,10 @@ router.post('/refresh-token', async (req, res, next) => {
     const decoded = verifyRefreshToken(refreshToken);
     const user = await User.findById(decoded.id);
     if (!user || user.refreshToken !== refreshToken) return res.status(401).json({ success: false, message: 'Invalid refresh token' });
-    
+
     const newAccessToken = generateAccessToken({ id: user._id, role: user.role });
     res.cookie('accessToken', newAccessToken, accessCookieOptions);
-    
+
     res.json({ success: true, message: 'Token refreshed' });
   } catch (error) { next(error); }
 });
@@ -146,16 +147,16 @@ router.post('/logout', authenticate, async (req, res, next) => {
   try {
     req.user.refreshToken = '';
     await req.user.save();
-    
+
     const clearCookieOptions = {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax'
     };
-    
+
     res.clearCookie('accessToken', clearCookieOptions);
     res.clearCookie('refreshToken', clearCookieOptions);
-    
+
     if (req.session) {
       req.session.destroy();
     }
@@ -172,14 +173,14 @@ router.get('/google', (req, res, next) => {
   if (role) {
     req.session.selectedRole = role;
   }
-  passport.authenticate('google', { 
+  passport.authenticate('google', {
     scope: ['profile', 'email'],
     prompt: 'select_account'
   })(req, res, next);
 });
 
 // @GET /api/auth/google/callback
-router.get('/google/callback', 
+router.get('/google/callback',
   passport.authenticate('google', { failureRedirect: `${process.env.FRONTEND_URL}/login?error=true` }),
   async (req, res) => {
     try {
@@ -209,13 +210,18 @@ router.get('/chat/room-details/:roomId', authenticate, async (req, res, next) =>
     const consultation = await Consultation.findOne({ roomId: req.params.roomId })
       .populate('expert', 'name specialization profilePhoto')
       .populate('farmer', 'name profilePhoto');
-      
+
     if (!consultation) return res.status(404).json({ success: false, message: 'Room not found' });
-    
+
     // Authorization check: only the specific farmer or expert can access
-    if (req.user._id.toString() !== consultation.farmer._id.toString() && 
-        req.user._id.toString() !== consultation.expert._id.toString()) {
+    if (req.user._id.toString() !== consultation.farmer._id.toString() &&
+      req.user._id.toString() !== consultation.expert._id.toString()) {
       return res.status(403).json({ success: false, message: 'Access denied to this room' });
+    }
+
+    // Generate a fresh token because the one in DB might be expired or dummy
+    if (consultation.mode === 'video' || consultation.mode === 'both') {
+      consultation.agoraToken = generateAgoraToken(consultation.roomId);
     }
 
     res.json({ success: true, data: { consultation, agoraAppId: process.env.AGORA_APP_ID || 'dummy_app_id' } });

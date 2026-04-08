@@ -65,6 +65,7 @@ const userSchema = new mongoose.Schema({
   specialization: { type: String, default: '' },
   experience: { type: Number, default: 0 },
   consultationFee: { type: Number, default: 0 },
+  bio: { type: String, default: '' },           // ✅ Added: was written in routes but missing from schema
   rating: { type: Number, default: 0, min: 0, max: 5 },
   totalRatings: { type: Number, default: 0 },
   availability: {
@@ -84,6 +85,10 @@ const userSchema = new mongoose.Schema({
   isActive: { type: Boolean, default: true },
   refreshToken: { type: String, default: '' }
 }, { timestamps: true });
+
+// ── Indexes ──────────────────────────────────────────────────────────────────
+// Speeds up expert listing: GET /api/farmer/experts (role + isVerified + isBlocked)
+userSchema.index({ role: 1, isVerified: 1, isBlocked: 1 });
 
 // Ensure at least email or mobile is present (schema-level safety net)
 userSchema.pre('validate', function (next) {
