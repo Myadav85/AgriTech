@@ -7,7 +7,7 @@ services:
     staticPublishPath: ./dist
     envVars:
       - key: VITE_API_URL
-        value: https://agritech-shjn.onrender.com
+        value: https://agritech-shjn.onrender.com/api
     routes:
       - type: rewrite
         source: /*
