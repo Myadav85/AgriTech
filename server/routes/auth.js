@@ -9,16 +9,18 @@ const { authenticate } = require('../middleware/auth');
 const { registerValidation, loginValidation, validate } = require('../middleware/validator');
 const { generateAgoraToken } = require('../utils/agora');
 
+const isProd = process.env.NODE_ENV === 'production';
+
 const cookieOptions = {
   httpOnly: true,
-  secure: process.env.NODE_ENV === 'production',
-  sameSite: 'lax',
-  maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days for refresh token
+  secure: isProd,                          // HTTPS only in production
+  sameSite: isProd ? 'none' : 'lax',      // 'none' needed for cross-domain (Vercel + Render)
+  maxAge: 7 * 24 * 60 * 60 * 1000        // 7 days for refresh token
 };
 
 const accessCookieOptions = {
   ...cookieOptions,
-  maxAge: 15 * 60 * 1000 // 15 minutes for access token
+  maxAge: 15 * 60 * 1000                  // 15 minutes for access token
 };
 
 // @POST /api/auth/register
@@ -188,9 +190,8 @@ router.get('/google/callback',
       const accessToken = generateAccessToken({ id: user._id, role: user.role });
       const refreshToken = generateRefreshToken({ id: user._id, role: user.role });
 
-      // Save refresh token to user (optional but recommended)
-      user.refreshToken = refreshToken;
-      await user.save();
+      // Save refresh token using updateOne to avoid triggering full document validation
+      await User.updateOne({ _id: user._id }, { refreshToken });
 
       // Set cookies
       res.cookie('accessToken', accessToken, accessCookieOptions);

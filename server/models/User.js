@@ -40,7 +40,8 @@ const userSchema = new mongoose.Schema({
   googleId: { type: String, unique: true, sparse: true },
   password: {
     type: String,
-    required: true
+    required: false,  // Google OAuth users don't have a password
+    select: false     // Don't return password by default
   },
   role: { type: String, enum: ['farmer', 'buyer', 'expert', 'seller'], required: true },
   profilePhoto: { type: String, default: '' },

@@ -16,28 +16,36 @@ passport.use(new GoogleStrategy({
   },
   async (req, accessToken, refreshToken, profile, done) => {
     try {
-      const email = profile.emails[0].value;
-      let user = await User.findOne({ 
-        $or: [{ googleId: profile.id }, { email: email }] 
+      const email = profile.emails?.[0]?.value;
+      if (!email) return done(new Error('No email found in Google profile'), null);
+
+      let user = await User.findOne({
+        $or: [{ googleId: profile.id }, { email: email }]
       });
 
       const selectedRole = req.session?.selectedRole || 'farmer';
 
       if (!user) {
-        // Create new user if not found
-        user = await User.create({
+        // New Google user — no password needed
+        user = new User({
           googleId: profile.id,
           name: profile.displayName,
           email: email,
-          profilePhoto: profile.photos[0]?.value,
+          profilePhoto: profile.photos?.[0]?.value || '',
           isVerified: true,
           role: selectedRole
+          // password intentionally omitted — Google users don't need one
         });
-      } else if (!user.googleId) {
-        // Link google account to existing email account
-        user.googleId = profile.id;
-        if (!user.profilePhoto) user.profilePhoto = profile.photos[0]?.value;
         await user.save();
+      } else if (!user.googleId) {
+        // Link Google account to existing email-registered account
+        user.googleId = profile.id;
+        if (!user.profilePhoto) user.profilePhoto = profile.photos?.[0]?.value || '';
+        // Use updateOne to bypass any required-field validators on unrelated fields
+        await User.updateOne(
+          { _id: user._id },
+          { googleId: user.googleId, profilePhoto: user.profilePhoto }
+        );
       }
 
       return done(null, user);

@@ -103,43 +103,57 @@ export default function Register() {
 
   const handleSubmit = async () => {
     setLoading(true)
+    const payload = {
+      name: form.name.trim(), role: form.role,
+      password: form.password, language: form.language,
+      location: form.location,
+      ...(form.mobile.trim() && { mobile: form.mobile.trim() }),
+      ...(form.email.trim()  && { email: form.email.trim().toLowerCase() }),
+    }
+    if (!payload.mobile && !payload.email) {
+      toast.error('Mobile ya Email mein se ek zaroor dalo')
+      setLoading(false); return
+    }
+
+    // Step 1: Register
+    let data
     try {
-      const payload = {
-        name: form.name.trim(), role: form.role,
-        password: form.password, language: form.language,
-        location: form.location,
-        ...(form.mobile.trim() && { mobile: form.mobile.trim() }),
-        ...(form.email.trim()  && { email: form.email.trim().toLowerCase() }),
-      }
-      if (!payload.mobile && !payload.email) {
-        toast.error('Mobile ya Email mein se ek zaroor dalo')
-        setLoading(false); return
-      }
-      const { data } = await api.post('/auth/register', payload)
-      if (payload.mobile) {
+      const res = await api.post('/auth/register', payload)
+      data = res.data
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Registration failed')
+      setLoading(false); return
+    }
+
+    // Step 2: Handle post-registration flow
+    if (payload.mobile) {
+      // Send OTP separately — registration already succeeded
+      try {
         await api.post('/auth/send-otp', { mobile: payload.mobile })
         toast.success('Registration successful! OTP sent to your mobile.')
-        navigate('/verify-otp', { state: { mobile: payload.mobile, action: 'register' } })
-      } else {
-        // Handle Email auto-login
-        if (data.data?.user && data.data?.accessToken) {
-          login(data.data.user, data.data.accessToken, data.data.refreshToken)
-          toast.success('Registration successful! Welcome to AgriTech.')
-          const dash = { 
-            farmer: '/farmer/dashboard', 
-            buyer: '/buyer/dashboard', 
-            expert: '/expert/dashboard', 
-            admin: '/admin/dashboard',
-            seller: '/seller/dashboard'
-          }
-          navigate(dash[data.data.user.role] || '/')
-        } else {
-          toast.success('Registration successful! Please login.')
-          navigate('/login')
-        }
+      } catch {
+        toast.success('Registration successful! Please verify your mobile.')
       }
-    } catch (err) { toast.error(err.response?.data?.message || 'Registration failed') }
-    finally { setLoading(false) }
+      navigate('/verify-otp', { state: { mobile: payload.mobile, action: 'register' } })
+    } else {
+      // Email flow — auto login
+      if (data.data?.user && data.data?.accessToken) {
+        toast.success('Registration successful! Welcome to AgriTech.')
+        const dash = {
+          farmer: '/farmer/dashboard',
+          buyer: '/buyer/dashboard',
+          expert: '/expert/dashboard',
+          admin: '/admin/dashboard',
+          seller: '/seller/dashboard'
+        }
+        navigate(dash[data.data.user.role] || '/')
+      } else {
+        toast.success('Registration successful! Please login.')
+        navigate('/login')
+      }
+    }
+
+    setLoading(false)
   }
 
   const selectedRole = ROLES.find(r => r.value === form.role)
