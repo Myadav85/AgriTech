@@ -6,6 +6,7 @@ const Consultation = require('../models/Consultation');
 const { generateAccessToken, generateRefreshToken, verifyRefreshToken } = require('../utils/jwt');
 const { generateOTP, storeOTP, verifyOTPFromStore, sendOTPviaSMS } = require('../utils/sms');
 const { authenticate } = require('../middleware/auth');
+const { registerValidation, loginValidation, validate } = require('../middleware/validator');
 
 const cookieOptions = {
   httpOnly: true,
@@ -20,28 +21,32 @@ const accessCookieOptions = {
 };
 
 // @POST /api/auth/register
-router.post('/register', async (req, res, next) => {
+router.post('/register', registerValidation, validate, async (req, res, next) => {
   try {
     const { name, mobile, email, password, role, location, language } = req.body;
-    if ((!mobile && !email) || !name || !role) {
-      return res.status(400).json({ success: false, message: 'Name, role, and mobile or email are required' });
-    }
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      return res.status(400).json({ success: false, message: 'Please provide a valid email address' });
-    }
-    if (mobile && !/^(\+91|91)?[6-9]\d{9}$/.test(mobile.trim())) {
-      return res.status(400).json({ success: false, message: 'Please provide a valid mobile number' });
-    }
+
     const orConditions = [];
     if (mobile && mobile.trim()) orConditions.push({ mobile: mobile.trim() });
     if (email && email.trim()) orConditions.push({ email: email.trim().toLowerCase() });
     const existing = orConditions.length > 0 ? await User.findOne({ $or: orConditions }) : null;
     if (existing) return res.status(400).json({ success: false, message: 'User already exists with this mobile/email' });
 
-    const user = await User.create({ name, mobile, email, password, role, location, language });
+    // 1. Manual Hashing
+    const hashedPassword = await User.hashPassword(password);
+
+    // 2. Create User Instance (Memory only)
+    const user = new User({ 
+      name, mobile, email, 
+      password: hashedPassword, 
+      role, location, language 
+    });
+
+    // 3. Generate Tokens (Instance has _id)
     const accessToken = generateAccessToken({ id: user._id, role: user.role });
     const refreshToken = generateRefreshToken({ id: user._id, role: user.role });
     user.refreshToken = refreshToken;
+
+    // 4. Single Save to DB
     await user.save();
 
     res.cookie('accessToken', accessToken, accessCookieOptions);
@@ -94,7 +99,7 @@ router.post('/verify-otp', async (req, res, next) => {
 });
 
 // @POST /api/auth/login
-router.post('/login', async (req, res, next) => {
+router.post('/login', loginValidation, validate, async (req, res, next) => {
   try {
     const { mobile, email, password } = req.body;
     const query = mobile ? { mobile } : { email };

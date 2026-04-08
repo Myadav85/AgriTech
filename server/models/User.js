@@ -1,14 +1,32 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
+const validator = require('validator');
 
 const userSchema = new mongoose.Schema({
-  name: { type: String, required: true, trim: true },
+  name: {
+    type: String,
+    required: true,
+    trim: true,
+    minlength: [2, 'Name must be at least 2 characters'],
+    maxlength: [40, 'Name cannot exceed 40 characters'],
+    validate: [
+      {
+        validator: v => /^[A-Za-z0-9@#$%^&*! ]+$/.test(v),
+        message: 'Name contains invalid characters'
+      },
+      {
+        validator: v => /[a-zA-Z]/.test(v),
+        message: 'Name must contain at least one letter'
+      }
+    ]
+  },
   mobile: {
     type: String,
     unique: true,
     sparse: true,
     trim: true,
-    match: [/^(\+91|91)?[6-9]\d{9}$/, 'Please provide a valid Indian mobile number']
+    maxlength: [15, 'Mobile number cannot exceed 15 digits'],
+    validate: [v => validator.isMobilePhone(v, 'en-IN'), 'Please provide a valid Indian mobile number']
   },
   email: {
     type: String,
@@ -16,22 +34,15 @@ const userSchema = new mongoose.Schema({
     sparse: true,
     lowercase: true,
     trim: true,
-    match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Please provide a valid email address']
+    maxlength: [100, 'Email cannot exceed 100 characters'],
+    validate: [v => validator.isEmail(v), 'Please provide a valid email address']
   },
   googleId: { type: String, unique: true, sparse: true },
-  password: { 
-    type: String, 
-    minlength: 6,
-    validate: {
-      validator: function(v) {
-        // If the password starts with $2a$ or similar, it's likely already hashed
-        if (v && v.startsWith('$2')) return true;
-        return v && v.length <= 16;
-      },
-      message: 'Password cannot be longer than 16 characters'
-    }
+  password: {
+    type: String,
+    required: true
   },
-  role: { type: String, enum: ['farmer', 'buyer', 'expert', 'admin', 'seller'], required: true },
+  role: { type: String, enum: ['farmer', 'buyer', 'expert', 'seller'], required: true },
   profilePhoto: { type: String, default: '' },
   language: { type: String, enum: ['en', 'hi', 'mr', 'gu', 'pa', 'ta', 'te', 'kn', 'bn', 'or'], default: 'en' },
   location: {
@@ -82,12 +93,10 @@ userSchema.pre('validate', function (next) {
   next();
 });
 
-// Hash password before save
-userSchema.pre('save', async function (next) {
-  if (!this.isModified('password') || !this.password) return next();
-  this.password = await bcrypt.hash(this.password, 12);
-  next();
-});
+// Static method to manually hash password
+userSchema.statics.hashPassword = async function (password) {
+  return await bcrypt.hash(password, 12);
+};
 
 userSchema.methods.comparePassword = async function (candidatePassword) {
   return bcrypt.compare(candidatePassword, this.password);
